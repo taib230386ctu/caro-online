@@ -1,0 +1,56 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Chơi Cờ Caro</title>
+    <link rel="stylesheet" href="/css/game.css">
+</head>
+<body>
+
+<div class="game-container">
+
+    <header>
+        <h1>CARO ONLINE</h1>
+        <p>Chế độ 2 người chơi</p>
+    </header>
+
+    <div class="players">
+        <div id="playerX" class="player active">
+            <h3>Người chơi X</h3>
+            <span class="x-color">X</span>
+        </div>
+
+        <div id="playerO" class="player">
+            <h3>Người chơi O</h3>
+            <span class="o-color">O</span>
+        </div>
+    </div>
+
+    <div class="game-info">
+        <span id="turn">Lượt chơi: X</span>
+        <span id="timer">00:00</span>
+    </div>
+
+    <div class="board-wrapper">
+        <div id="board"></div>
+    </div>
+
+    <div class="controls">
+        <button onclick="undoMove()">Hoàn tác</button>
+        <button onclick="resetGame()">Chơi lại</button>
+        <button onclick="window.location.href='/'">
+            Về menu
+        </button>
+    </div>
+
+    <p id="message"></p>
+
+</div>
+
+<script src="/js/game.js"></script>
+</body>
+</html>

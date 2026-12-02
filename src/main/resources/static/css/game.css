@@ -1,0 +1,177 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    background: #141e30;
+    color: white;
+    font-family: Arial, sans-serif;
+    padding: 25px 12px;
+}
+
+.game-container {
+    max-width: 760px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+header h1 {
+    font-size: 32px;
+    color: #66aaff;
+    margin-bottom: 8px;
+}
+
+header p {
+    color: #b5c6df;
+    margin-bottom: 20px;
+}
+
+.players {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.player {
+    flex: 1;
+    background: #243650;
+    padding: 15px;
+    border: 2px solid transparent;
+    border-radius: 12px;
+}
+
+.player.active {
+    border-color: #66aaff;
+    background: #304b70;
+}
+
+.player h3 {
+    margin-bottom: 8px;
+}
+
+.x-color {
+    color: #5c9aff;
+    font-weight: bold;
+    font-size: 26px;
+}
+
+.o-color {
+    color: #ff6666;
+    font-weight: bold;
+    font-size: 26px;
+}
+
+.game-info {
+    display: flex;
+    justify-content: space-between;
+    background: #243650;
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 15px;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.board-wrapper {
+    overflow-x: auto;
+    padding-bottom: 5px;
+}
+
+
+#board {
+    display: grid;
+    grid-template-columns: repeat(15, minmax(0, 1fr));
+    grid-template-rows: repeat(15, minmax(0, 1fr));
+
+    gap: 1px;
+    background: #8291a5;
+    border: 3px solid #8291a5;
+
+    width: 100%;
+    min-width: 450px;
+    aspect-ratio: 1 / 1;
+}
+
+.cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 0;
+    min-height: 0;
+
+    background: #f0f4fb;
+    color: #222;
+
+    cursor: pointer;
+    font-size: clamp(15px, 3vw, 26px);
+    font-weight: bold;
+    line-height: 1;
+
+    user-select: none;
+}
+
+
+.cell:hover {
+    background: #dce8fa;
+}
+
+.cell.x {
+    color: #2268d4;
+}
+
+.cell.o {
+    color: #db3434;
+}
+
+.cell.win {
+    background: #ffd54f;
+}
+
+.controls {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+button {
+    border: none;
+    padding: 13px 24px;
+    border-radius: 8px;
+    background: #3078dc;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1b5db8;
+}
+
+#message {
+    margin-top: 20px;
+    font-size: 20px;
+    color: #ffd54f;
+    font-weight: bold;
+}
+
+@media (max-width: 600px) {
+    .game-container {
+        max-width: 100%;
+    }
+
+    .player h3 {
+        font-size: 14px;
+    }
+
+    .game-info {
+        font-size: 15px;
+    }
+}

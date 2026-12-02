@@ -1,0 +1,186 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chọn AI - Caro Online</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #101827;
+            color: #fff;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 780px;
+            background: #1d2b43;
+            border: 1px solid #354965;
+            border-radius: 20px;
+            padding: 32px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #60a5fa;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            margin-bottom: 30px;
+        }
+
+        .bot-list {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .bot {
+            background: #253855;
+            border: 2px solid #354965;
+            border-radius: 15px;
+            padding: 25px 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .bot:hover {
+            transform: translateY(-4px);
+        }
+
+        .bot.selected {
+            border-color: #60a5fa;
+            background: #2b4771;
+        }
+
+        .bot-icon {
+            font-size: 42px;
+        }
+
+        .bot h2 {
+            margin: 15px 0 8px;
+            font-size: 20px;
+        }
+
+        .bot p {
+            color: #aabbd2;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .start {
+            background: #3169c6;
+            margin-top: 28px;
+        }
+
+        .back {
+            background: #405775;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            .bot-list {
+                grid-template-columns: 1fr;
+            }
+
+            .bot {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>CHƠI VỚI MÁY</h1>
+    <p class="subtitle">
+        Chọn độ khó trước khi bắt đầu trận đấu
+    </p>
+
+    <div class="bot-list">
+
+        <div class="bot" data-level="EASY"
+             onclick="selectBot('EASY')">
+            <div class="bot-icon">🤖</div>
+            <h2>Dễ</h2>
+            <p>AI cơ bản, phù hợp để luyện tập.</p>
+        </div>
+
+        <div class="bot selected" data-level="MEDIUM"
+             onclick="selectBot('MEDIUM')">
+            <div class="bot-icon">🧠</div>
+            <h2>Trung bình</h2>
+            <p>Biết tấn công và phòng thủ.</p>
+        </div>
+
+        <div class="bot" data-level="HARD"
+             onclick="selectBot('HARD')">
+            <div class="bot-icon">👑</div>
+            <h2>Khó</h2>
+            <p>Ưu tiên những nước đi có lợi.</p>
+        </div>
+
+    </div>
+
+    <button class="start" onclick="startGame()">
+        BẮT ĐẦU TRẬN ĐẤU
+    </button>
+
+    <button class="back" onclick="location.href='/'">
+        QUAY VỀ MENU
+    </button>
+
+</div>
+
+<script>
+    let selectedDifficulty = "MEDIUM";
+
+    function selectBot(level) {
+        selectedDifficulty = level;
+
+        document.querySelectorAll(".bot").forEach(bot => {
+            bot.classList.toggle(
+                "selected",
+                bot.dataset.level === level
+            );
+        });
+    }
+
+    function startGame() {
+        location.href =
+            "/ai-game.html?difficulty="
+            + encodeURIComponent(selectedDifficulty);
+    }
+</script>
+</body>
+</html>

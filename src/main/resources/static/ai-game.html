@@ -1,0 +1,944 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caro Online - Chơi với AI</title>
+
+    <style>
+        :root {
+            --bg: #101827;
+            --panel: #1d2b43;
+            --panel2: #253855;
+            --border: #354965;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --blue: #60a5fa;
+            --red: #fb7185;
+            --yellow: #fbbf24;
+            --green: #6ee7b7;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        button, select {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .app {
+            max-width: 1500px;
+            padding: 20px;
+            margin: auto;
+        }
+
+        /* HEADER */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 18px 24px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            margin-bottom: 18px;
+        }
+
+        .logo {
+            font-weight: 800;
+            font-size: 26px;
+        }
+
+        .logo span {
+            color: var(--blue);
+        }
+
+        .subtitle {
+            margin-top: 5px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .mode-badge {
+            background: var(--panel2);
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            color: var(--yellow);
+        }
+
+        /* LAYOUT */
+        .game-layout {
+            display: grid;
+            grid-template-columns: 280px minmax(0, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .player-card {
+            background: var(--panel);
+            border: 2px solid var(--border);
+            border-radius: 15px;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .player-card.active {
+            border-color: var(--blue);
+            box-shadow: 0 0 14px #3b82f640;
+        }
+
+        .player-card.ai.active {
+            border-color: var(--red);
+            box-shadow: 0 0 14px #fb718540;
+        }
+
+        .player-label {
+            color: var(--muted);
+            font-size: 12px;
+            letter-spacing: 1px;
+        }
+
+        .avatar {
+            width: 65px;
+            height: 65px;
+            margin: 12px auto;
+            border-radius: 15px;
+            display: grid;
+            place-items: center;
+            font-size: 40px;
+            font-weight: 900;
+        }
+
+        .human .avatar {
+            color: var(--blue);
+            background: #2563eb25;
+        }
+
+        .ai .avatar {
+            color: var(--red);
+            background: #e11d4825;
+        }
+
+        .player-name {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .player-info {
+            margin-top: 8px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        /* SETTINGS */
+        .settings-panel,
+        .timer-panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            padding: 18px;
+            border-radius: 14px;
+        }
+
+        .settings-panel label {
+            display: block;
+            color: var(--muted);
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+
+        .settings-panel select {
+            width: 100%;
+            background: var(--panel2);
+            color: white;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        #turn {
+            font-weight: 700;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .turn-timer {
+            background: var(--panel2);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .turn-timer span {
+            display: block;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        #turnClock {
+            display: block;
+            font-size: 40px;
+            margin-top: 8px;
+            color: var(--yellow);
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #turnClock.low {
+            color: var(--red);
+        }
+
+        /* BUTTONS */
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 9px;
+            padding: 13px 10px;
+            background: #3169c6;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .btn:hover:not(:disabled) {
+            filter: brightness(1.15);
+        }
+
+        .btn.secondary {
+            background: #405775;
+        }
+
+        .btn.danger {
+            background: #c74856;
+        }
+
+        .controls .full {
+            grid-column: 1 / -1;
+        }
+
+        #message {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            min-height: 50px;
+            padding: 13px;
+            margin: 0;
+            text-align: center;
+            font-size: 13px;
+            color: var(--yellow);
+            line-height: 1.5;
+        }
+
+        /* BOARD */
+        .game-center {
+            min-width: 0;
+        }
+
+        .board-container {
+            max-width: 850px;
+            margin: auto;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 12px;
+            overflow-x: auto;
+        }
+
+        .board-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+            font-weight: bold;
+        }
+
+        .board-header span:last-child {
+            color: var(--muted);
+        }
+
+        #board {
+            display: grid;
+            grid-template-columns: repeat(20, minmax(0, 1fr));
+            grid-template-rows: repeat(20, minmax(0, 1fr));
+
+            width: 100%;
+            min-width: 400px;
+            aspect-ratio: 1 / 1;
+
+            background: #71839a;
+            gap: 1px;
+            padding: 2px;
+        }
+
+        .cell {
+            min-width: 0;
+            min-height: 0;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            background: #edf2f8;
+            font-size: clamp(12px, 1.6vw, 22px);
+            font-weight: 800;
+            line-height: 1;
+
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .cell:hover {
+            background: #d6e5fa;
+        }
+
+        .cell.x {
+            color: #2563eb;
+        }
+
+        .cell.o {
+            color: #dc354d;
+        }
+
+        .cell.last {
+            background: #d6e5fa;
+            box-shadow: inset 0 0 0 2px #4184e8;
+        }
+
+        .cell.win {
+            background: #fcd34d;
+        }
+
+        .board-footer {
+            text-align: center;
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 12px;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 900px) {
+            .game-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+
+            .settings-panel,
+            .timer-panel,
+            .controls,
+            #message {
+                grid-column: 1 / -1;
+            }
+
+            .player-card {
+                padding: 12px 8px;
+            }
+
+            .avatar {
+                width: 50px;
+                height: 50px;
+                font-size: 32px;
+                margin: 8px auto;
+            }
+
+            .board-container {
+                max-width: 750px;
+            }
+        }
+
+        @media (max-width: 550px) {
+            .app {
+                padding: 10px;
+            }
+
+            .header {
+                padding: 12px;
+            }
+
+            .logo {
+                font-size: 20px;
+            }
+
+            .board-container {
+                padding: 5px;
+            }
+
+            .player-name {
+                font-size: 14px;
+            }
+
+            .cell {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <header class="header">
+        <div>
+            <div class="logo">CARO <span>AI</span></div>
+            <div class="subtitle">CHƠI VỚI MÁY • 20×20</div>
+        </div>
+
+        <div class="mode-badge">SOLO MODE</div>
+    </header>
+
+    <main class="game-layout">
+
+        <!-- BEN TRAI -->
+        <aside class="sidebar">
+
+            <!-- PLAYER -->
+            <div class="player-card human active" id="cardX">
+                <div class="player-label">NGƯỜI CHƠI</div>
+                <div class="avatar">X</div>
+                <div class="player-name">Bạn</div>
+                <div class="player-info">Quân X • Đi trước</div>
+            </div>
+
+            <!-- AI -->
+            <div class="player-card ai" id="cardO">
+                <div class="player-label">MÁY TÍNH</div>
+                <div class="avatar">O</div>
+                <div class="player-name">Caro Bot</div>
+                <div class="player-info" id="aiLevel">
+                    Độ khó: Trung bình
+                </div>
+            </div>
+
+            <!-- DO KHO -->
+            <div class="settings-panel">
+                <label>ĐỐI THỦ HIỆN TẠI</label>
+
+                <div id="selectedBotName"
+                     style="color:#60a5fa;
+                font-size:20px;
+                font-weight:bold;
+                margin-bottom:8px;">
+                    AI - Trung bình
+                </div>
+
+                <div style="color:#94a3b8;font-size:12px;">
+                    Độ khó được cố định trong trận đấu
+                </div>
+            </div>
+
+            <!-- DONG HO -->
+            <div class="timer-panel">
+                <div id="turn">Lượt chơi: X</div>
+
+                <div class="turn-timer">
+                    <span>THỜI GIAN MỖI LƯỢT</span>
+                    <strong id="turnClock">01:00</strong>
+                </div>
+            </div>
+
+            <!-- CONTROLS -->
+            <div class="controls">
+                <button class="btn"
+                        id="undoButton"
+                        onclick="undoMove()">
+                    Hoàn tác
+                </button>
+
+                <button class="btn"
+                        onclick="resetGame()">
+                    Chơi lại
+                </button>
+
+                <button class="btn secondary full"
+                        onclick="location.href='/'">
+                    Về menu
+                </button>
+            </div>
+
+            <p id="message">Đến lượt của bạn!</p>
+
+        </aside>
+
+        <!-- BEN PHAI -->
+        <section class="game-center">
+            <div class="board-container">
+
+                <div class="board-header">
+                    <span>Bàn cờ Caro</span>
+                    <span>20 × 20</span>
+                </div>
+
+                <div id="board"></div>
+
+                <div class="board-footer">
+                    5 quân liên tiếp để chiến thắng
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<script>
+    const SIZE = 20;
+    const TURN_SECONDS = 60;
+
+    const $ = id => document.getElementById(id);
+
+    let board = [];
+    let moveHistory = [];
+
+    let currentPlayer = "X";
+    let winner = "";
+    let gameOver = false;
+    let aiThinking = false;
+
+
+    const params = new URLSearchParams(window.location.search);
+
+    const allowedLevels = ["EASY", "MEDIUM", "HARD"];
+
+    const selectedLevel = (
+        params.get("difficulty") || "MEDIUM"
+    ).toUpperCase();
+
+    const difficulty = allowedLevels.includes(selectedLevel)
+        ? selectedLevel
+        : "MEDIUM";
+
+    const botNames = {
+        EASY: "AI - Dễ",
+        MEDIUM: "AI - Trung bình",
+        HARD: "AI - Khó"
+    };
+
+    document.getElementById("selectedBotName").textContent =
+        botNames[difficulty];
+
+    document.getElementById("aiLevel").textContent =
+        "Độ khó: " + botNames[difficulty].replace("AI - ", "");
+
+    let turnDeadline = 0;
+    let turnSeconds = TURN_SECONDS;
+
+    let lastMoveIndex = -1;
+    let winningCells = [];
+
+    let requestVersion = 0;
+    let pendingRequest = null;
+
+    // KHOI TAO BAN CO
+    function createBoard() {
+        const element = $("board");
+        element.innerHTML = "";
+
+        for (let row = 0; row < SIZE; row++) {
+            for (let col = 0; col < SIZE; col++) {
+                const cell = document.createElement("div");
+
+                cell.className = "cell";
+                cell.addEventListener("click", () => {
+                    makeMove(row, col);
+                });
+
+                element.appendChild(cell);
+            }
+        }
+    }
+
+    // KIEM TRA TOA DO
+    function inside(r, c) {
+        return r >= 0 && r < SIZE &&
+            c >= 0 && c < SIZE;
+    }
+
+    // DEM QUAN CUNG LOAI
+
+    function getWinningCells(row, col, player) {
+        const directions = [
+            [1, 0],   // Doc
+            [0, 1],   // Ngang
+            [1, 1],   // Cheo xuong
+            [1, -1]   // Cheo len
+        ];
+
+        for (const [dr, dc] of directions) {
+
+            // Luu toa do theo cung mot dinh dang
+            const cells = [{r: row, c: col}];
+
+            // Kiem tra hai phia
+            for (const sign of [1, -1]) {
+                let r = row + dr * sign;
+                let c = col + dc * sign;
+
+                while (
+                    inside(r, c) &&
+                    board[r][c] === player
+                    ) {
+                    cells.push({r, c});
+
+                    r += dr * sign;
+                    c += dc * sign;
+                }
+            }
+
+            // Du 5 quan lien tiep la thang
+            if (cells.length >= 5) {
+                return cells;
+            }
+        }
+
+        return [];
+    }
+
+
+    // KIEM TRA HOA
+    function isBoardFull() {
+        return moveHistory.length === SIZE * SIZE;
+    }
+
+    // CAP NHAT GIAO DIEN
+    function renderBoard() {
+        const cells = $("board").children;
+
+        for (let r = 0; r < SIZE; r++) {
+            for (let c = 0; c < SIZE; c++) {
+                const index = r * SIZE + c;
+                const value = board[r][c];
+                const cell = cells[index];
+
+                cell.textContent = value || "";
+                cell.className = "cell";
+
+                if (value === "X") cell.classList.add("x");
+                if (value === "O") cell.classList.add("o");
+
+                if (index === lastMoveIndex) {
+                    cell.classList.add("last");
+                }
+            }
+        }
+
+        for (const {r, c} of winningCells) {
+            const index = r * SIZE + c;
+
+            if (cells[index]) {
+                cells[index].classList.add("win");
+            }
+        }
+    }
+
+    // CAP NHAT LUOT
+    function updateTurn() {
+        $("turn").textContent = gameOver
+            ? "Trận đấu kết thúc"
+            : "Lượt chơi: " + currentPlayer;
+
+        $("cardX").classList.toggle(
+            "active", !gameOver && currentPlayer === "X"
+        );
+
+        $("cardO").classList.toggle(
+            "active", !gameOver && currentPlayer === "O"
+        );
+
+        $("undoButton").disabled =
+            moveHistory.length === 0;
+    }
+
+    // DAT LAI 60 GIAY MOI LUOT
+    function startTurn(player) {
+        currentPlayer = player;
+        turnSeconds = TURN_SECONDS;
+        turnDeadline = Date.now() + TURN_SECONDS * 1000;
+
+        updateClock();
+        updateTurn();
+    }
+
+    function formatTime(seconds) {
+        const s = Math.max(0, Math.floor(seconds));
+
+        return String(Math.floor(s / 60)).padStart(2, "0")
+            + ":" + String(s % 60).padStart(2, "0");
+    }
+
+    function updateClock() {
+        $("turnClock").textContent = formatTime(turnSeconds);
+
+        $("turnClock").classList.toggle(
+            "low", turnSeconds <= 10
+        );
+    }
+
+    // DONG HO CHAY MOI GIAY
+    setInterval(() => {
+        if (gameOver || turnDeadline === 0) return;
+
+        turnSeconds = Math.max(
+            0,
+            Math.ceil((turnDeadline - Date.now()) / 1000)
+        );
+
+        updateClock();
+
+        if (turnSeconds === 0) {
+            finishGame(
+                currentPlayer === "X" ? "O" : "X",
+                currentPlayer + " hết thời gian!"
+            );
+        }
+    }, 250);
+
+    // HUY YEU CAU AI CU
+    function cancelAI() {
+        requestVersion++;
+
+        if (pendingRequest) {
+            pendingRequest.abort();
+            pendingRequest = null;
+        }
+
+        aiThinking = false;
+    }
+
+    // DANH CO CUA NGUOI CHOI
+    function makeMove(row, col) {
+        if (gameOver ||
+            aiThinking ||
+            currentPlayer !== "X" ||
+            board[row][col] !== "") {
+            return;
+        }
+
+        placeMove(row, col, "X");
+
+        if (checkEnd(row, col, "X")) return;
+
+        startTurn("O");
+        $("message").textContent = "AI đang suy nghĩ...";
+
+        requestAIMove();
+    }
+
+    // DAT QUAN CO
+    function placeMove(row, col, player) {
+        board[row][col] = player;
+        moveHistory.push({row, col, player});
+
+        lastMoveIndex = row * SIZE + col;
+        renderBoard();
+        updateTurn();
+    }
+
+    // KIEM TRA KET THUC
+    function checkEnd(row, col, player) {
+        const result = getWinningCells(row, col, player);
+
+        if (result.length >= 5) {
+            winningCells = result;
+
+            finishGame(
+                player,
+                player === "X"
+                    ? "Chúc mừng! Bạn đã chiến thắng!"
+                    : "Máy đã chiến thắng!"
+            );
+            return true;
+        }
+
+        if (isBoardFull()) {
+            finishGame("D", "Trận đấu hòa!");
+            return true;
+        }
+
+        return false;
+    }
+
+    // KET THUC TRAN
+    function finishGame(result, message) {
+        cancelAI();
+
+        winner = result;
+        gameOver = true;
+        turnDeadline = 0;
+
+        $("message").textContent = message;
+
+        renderBoard();
+        updateTurn();
+    }
+
+    // GOI JAVA BACKEND
+    async function requestAIMove() {
+        aiThinking = true;
+
+        const version = ++requestVersion;
+        const controller = new AbortController();
+
+        pendingRequest = controller;
+
+        const rows = board.map(row =>
+            row.map(cell => cell || ".").join("")
+        );
+
+        try {
+            const response = await fetch("/api/ai/move", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    board: rows,
+                    difficulty: difficulty
+                }),
+                signal: controller.signal
+            });
+
+            if (!response.ok) {
+                throw new Error("HTTP " + response.status);
+            }
+
+            const move = await response.json();
+
+            // Bo qua ket qua neu da Undo/Reset/het gio
+            if (version !== requestVersion || gameOver) return;
+
+            const row = Number(move.row);
+            const col = Number(move.col);
+
+            if (!Number.isInteger(row) ||
+                !Number.isInteger(col) ||
+                !inside(row, col) ||
+                board[row][col] !== "") {
+                throw new Error("AI tra ve nuoc di khong hop le");
+            }
+
+            aiThinking = false;
+            pendingRequest = null;
+
+            placeMove(row, col, "O");
+
+            if (checkEnd(row, col, "O")) return;
+
+            startTurn("X");
+            $("message").textContent = "Đến lượt của bạn!";
+
+        } catch (error) {
+            if (version !== requestVersion || gameOver) return;
+
+            if (error.name === "AbortError") return;
+
+            aiThinking = false;
+            pendingRequest = null;
+
+            // Giu nguyen luot AI de cho phep thu lai
+            $("message").textContent =
+                "Không gọi được AI: " + error.message +
+                ". Nhấn Hoàn tác hoặc Chơi lại.";
+        }
+    }
+
+    // HOAN TAC
+    function undoMove() {
+        if (moveHistory.length === 0) return;
+
+        cancelAI();
+
+        gameOver = false;
+        winner = "";
+        winningCells = [];
+
+        // Neu AI da danh thi Undo ca X va O
+        const last = moveHistory.at(-1);
+        const numberToUndo = last.player === "O" ? 2 : 1;
+
+        for (let i = 0; i < numberToUndo; i++) {
+            const move = moveHistory.pop();
+
+            if (!move) break;
+
+            board[move.row][move.col] = "";
+        }
+
+        const previousMove = moveHistory.at(-1);
+
+        lastMoveIndex = previousMove
+            ? previousMove.row * SIZE + previousMove.col
+            : -1;
+
+        startTurn("X");
+        renderBoard();
+
+        $("message").textContent =
+            "Đã hoàn tác. Đến lượt của bạn!";
+    }
+
+    // CHOI LAI
+    function resetGame() {
+        cancelAI();
+
+        board = Array.from(
+            {length: SIZE},
+            () => Array(SIZE).fill("")
+        );
+
+        moveHistory = [];
+        lastMoveIndex = -1;
+        winningCells = [];
+
+        winner = "";
+        gameOver = false;
+        aiThinking = false;
+
+        startTurn("X");
+        renderBoard();
+
+        $("message").textContent = "Đến lượt của bạn!";
+    }
+
+
+
+    // BAT DAU
+    createBoard();
+    resetGame();
+</script>
+</body>
+</html>

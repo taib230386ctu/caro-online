@@ -1,0 +1,1179 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Caro Online | Multiplayer 20x20</title>
+
+    <style>
+        :root {
+            --bg: #101827;
+            --panel: #1d2b43;
+            --panel-light: #253855;
+            --border: #354965;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --blue: #60a5fa;
+            --red: #fb7185;
+            --green: #6ee7b7;
+            --yellow: #fbbf24;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        button {
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .app {
+            max-width: 1500px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* HEADER */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 22px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            margin-bottom: 18px;
+        }
+
+        .logo {
+            font-size: 25px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .logo span {
+            color: var(--blue);
+        }
+
+        .subtitle {
+            margin-top: 5px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .room-badge {
+            background: var(--panel-light);
+            border: 1px solid var(--border);
+            padding: 10px 16px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .room-badge small {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--muted);
+        }
+
+        .room-badge strong {
+            color: var(--yellow);
+            letter-spacing: 1px;
+        }
+
+        /* BO CUC CHINH */
+        .game-layout {
+            display: grid;
+            grid-template-columns: 280px minmax(0, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        /* SIDEBAR BEN TRAI */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .player-card {
+            background: var(--panel);
+            border: 2px solid var(--border);
+            border-radius: 15px;
+            padding: 18px;
+            text-align: center;
+            transition: 0.2s;
+        }
+
+        .player-card.active {
+            border-color: var(--blue);
+            box-shadow: 0 0 15px #3b82f640;
+        }
+
+        .player-card.o.active {
+            border-color: var(--red);
+            box-shadow: 0 0 15px #fb718540;
+        }
+
+        .player-label {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .avatar {
+            width: 65px;
+            height: 65px;
+            display: grid;
+            place-items: center;
+            margin: 12px auto;
+            border-radius: 15px;
+            font-size: 40px;
+            font-weight: 900;
+        }
+
+        .x .avatar {
+            color: var(--blue);
+            background: #2563eb25;
+        }
+
+        .o .avatar {
+            color: var(--red);
+            background: #e11d4825;
+        }
+
+        .player-name {
+            font-size: 18px;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+
+        .player-role {
+            margin-top: 6px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .connection {
+            display: inline-block;
+            margin-top: 12px;
+            font-size: 13px;
+            color: var(--yellow);
+        }
+
+        .connection.online {
+            color: var(--green);
+        }
+
+        .connection.offline {
+            color: var(--red);
+        }
+
+        /* DONG HO LUOT */
+        .timer-panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px;
+            text-align: center;
+        }
+
+        #turn {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+
+        .turn-timer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            background: var(--panel-light);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .turn-timer span {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        #turnClock {
+            color: var(--yellow);
+            font-size: 40px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #turnClock.low {
+            color: var(--red);
+        }
+
+        /* CAC NUT */
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 9px;
+            padding: 13px 10px;
+            background: #3169c6;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .btn:hover:not(:disabled) {
+            filter: brightness(1.15);
+        }
+
+        .btn.danger {
+            background: #c74856;
+        }
+
+        .btn.secondary {
+            background: #405775;
+        }
+
+        .controls .secondary {
+            grid-column: 1 / -1;
+        }
+
+        #message {
+            margin: 0;
+            padding: 12px;
+            background: var(--panel);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            min-height: 48px;
+            color: var(--yellow);
+            font-size: 13px;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        /* BAN CO BEN PHAI */
+        .game-center {
+            min-width: 0;
+        }
+
+        .board-container {
+            width: 100%;
+            max-width: 850px;
+            margin: 0 auto;
+            background: var(--panel);
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            overflow-x: auto;
+        }
+
+        .board-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 10px;
+        }
+
+        .board-title {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .board-size {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        #board {
+            display: grid;
+            grid-template-columns:
+                repeat(20, minmax(0, 1fr));
+            grid-template-rows:
+                repeat(20, minmax(0, 1fr));
+
+            width: 100%;
+            min-width: 400px;
+            aspect-ratio: 1 / 1;
+
+            gap: 1px;
+            padding: 2px;
+            background: #71839a;
+            border-radius: 4px;
+        }
+
+        .cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            min-width: 0;
+            min-height: 0;
+
+            background: #edf2f8;
+            font-size: clamp(12px, 1.6vw, 22px);
+            font-weight: 800;
+            line-height: 1;
+
+            user-select: none;
+            cursor: pointer;
+            transition: background 0.1s;
+        }
+
+        .cell:hover {
+            background: #d6e5fa;
+        }
+
+        .cell.x {
+            color: #2563eb;
+        }
+
+        .cell.o {
+            color: #dc354d;
+        }
+
+        .cell.last {
+            background: #d6e5fa;
+            box-shadow: inset 0 0 0 2px #4184e8;
+        }
+
+        .cell.win {
+            background: #fcd34d;
+        }
+
+        .board-footer {
+            margin-top: 12px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        /* TABLET */
+        @media (max-width: 900px) {
+            .game-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+
+            .timer-panel,
+            .controls,
+            #message {
+                grid-column: 1 / -1;
+            }
+
+            .player-card {
+                padding: 12px 8px;
+            }
+
+            .avatar {
+                width: 50px;
+                height: 50px;
+                font-size: 32px;
+                margin: 8px auto;
+            }
+
+            .turn-timer {
+                flex-direction: row;
+                justify-content: space-between;
+            }
+
+            .board-container {
+                max-width: 750px;
+            }
+        }
+
+        /* DIEN THOAI */
+        @media (max-width: 550px) {
+            .app {
+                padding: 10px;
+            }
+
+            .header {
+                padding: 12px;
+            }
+
+            .logo {
+                font-size: 20px;
+            }
+
+            .subtitle {
+                font-size: 10px;
+            }
+
+            .room-badge {
+                padding: 8px;
+            }
+
+            .player-name {
+                font-size: 14px;
+            }
+
+            .player-label {
+                font-size: 10px;
+            }
+
+            .connection {
+                font-size: 11px;
+            }
+
+            .board-container {
+                padding: 5px;
+            }
+
+            .cell {
+                font-size: 14px;
+            }
+
+            .btn {
+                font-size: 13px;
+                padding: 12px 8px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- HEADER -->
+    <header class="header">
+        <div>
+            <div class="logo">
+                CARO <span>ONLINE</span>
+            </div>
+
+            <div class="subtitle">
+                MULTIPLAYER • 20×20
+            </div>
+        </div>
+
+        <div class="room-badge">
+            <small>MÃ PHÒNG</small>
+            <strong id="roomCode">...</strong>
+        </div>
+    </header>
+
+    <main class="game-layout">
+
+        <!-- SIDEBAR TRAI -->
+        <aside class="sidebar">
+
+            <!-- PLAYER X -->
+            <div class="player-card x" id="cardX">
+                <div class="player-label">
+                    NGƯỜI CHƠI 1
+                </div>
+
+                <div class="avatar">X</div>
+
+                <div class="player-name" id="nameX">
+                    Player X
+                </div>
+
+                <div class="connection" id="statusX">
+                    Đang kết nối...
+                </div>
+
+                <div class="player-role" id="roleX"></div>
+            </div>
+
+            <!-- PLAYER O -->
+            <div class="player-card o" id="cardO">
+                <div class="player-label">
+                    NGƯỜI CHƠI 2
+                </div>
+
+                <div class="avatar">O</div>
+
+                <div class="player-name" id="nameO">
+                    Player O
+                </div>
+
+                <div class="connection" id="statusO">
+                    Đang kết nối...
+                </div>
+
+                <div class="player-role" id="roleO"></div>
+            </div>
+
+            <!-- DONG HO -->
+            <div class="timer-panel">
+
+                <div id="turn">
+                    Đang kết nối server...
+                </div>
+
+                <div class="turn-timer">
+                    <span>THỜI GIAN CÒN LẠI CỦA LƯỢT</span>
+                    <strong id="turnClock">01:00</strong>
+                </div>
+
+            </div>
+
+            <!-- NUT DIEU KHIEN -->
+            <div class="controls">
+
+                <button
+                        class="btn danger"
+                        id="surrenderButton"
+                        onclick="surrender()"
+                        disabled>
+                    Đầu hàng
+                </button>
+
+                <button
+                        class="btn"
+                        id="rematchButton"
+                        onclick="requestRematch()"
+                        disabled>
+                    Tái đấu
+                </button>
+
+                <button
+                        class="btn secondary"
+                        onclick="leaveGame()">
+                    Về menu
+                </button>
+
+            </div>
+
+            <p id="message">
+                Đang khởi tạo trận đấu...
+            </p>
+
+        </aside>
+
+        <!-- BAN CO BEN PHAI -->
+        <section class="game-center">
+
+            <div class="board-container">
+
+                <div class="board-header">
+                    <span class="board-title">
+                        Bàn cờ Caro
+                    </span>
+
+                    <span class="board-size">
+                        20 × 20
+                    </span>
+                </div>
+
+                <div id="board"></div>
+
+                <div class="board-footer">
+                    5 quân liên tiếp để chiến thắng
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script>
+    const SIZE = 20;
+
+    const params = new URLSearchParams(location.search);
+    const roomCode = params.get("code");
+
+    const playerId =
+        sessionStorage.getItem("caro.playerId");
+
+    const $ = id => document.getElementById(id);
+
+    let socket = null;
+
+    let mySymbol = "";
+    let currentTurn = "X";
+    let winner = "-";
+
+    let board = Array(SIZE * SIZE).fill(".");
+    let previousBoard = Array(SIZE * SIZE).fill(".");
+
+    let lastMoveIndex = -1;
+
+    let xOnline = false;
+    let oOnline = false;
+
+    let xRematch = false;
+    let oRematch = false;
+
+    let reconnectTimer = null;
+    let reconnectAttempts = 0;
+
+    let leaving = false;
+
+    // Giai ma ten nguoi choi
+    function decode(value) {
+        try {
+            return decodeURIComponent(value);
+        } catch (error) {
+            return value;
+        }
+    }
+
+    // Khoi tao game
+    if (!roomCode || !playerId) {
+        location.replace("/");
+    } else {
+        $("roomCode").textContent = roomCode;
+
+        createBoard();
+        connectGame();
+    }
+
+    // Tao ban co 20x20
+    function createBoard() {
+        const boardElement = $("board");
+
+        boardElement.innerHTML = "";
+
+        for (let row = 0; row < SIZE; row++) {
+            for (let col = 0; col < SIZE; col++) {
+
+                const cell = document.createElement("div");
+
+                cell.className = "cell";
+
+                cell.addEventListener("click", () => {
+                    makeMove(row, col);
+                });
+
+                boardElement.appendChild(cell);
+            }
+        }
+    }
+
+    // Ket noi WebSocket
+    function connectGame() {
+        if (leaving) {
+            return;
+        }
+
+        if (socket &&
+            (socket.readyState === WebSocket.OPEN ||
+                socket.readyState === WebSocket.CONNECTING)) {
+            return;
+        }
+
+        const protocol =
+            location.protocol === "https:" ? "wss:" : "ws:";
+
+        const url =
+            protocol + "//" + location.host +
+            "/ws/game?code=" + encodeURIComponent(roomCode) +
+            "&playerId=" + encodeURIComponent(playerId);
+
+        const ws = new WebSocket(url);
+        socket = ws;
+
+        $("message").textContent =
+            "Đang kết nối đến máy chủ...";
+
+        ws.onopen = () => {
+            if (socket !== ws || leaving) {
+                return;
+            }
+
+            reconnectAttempts = 0;
+
+            $("message").textContent =
+                "Đã kết nối đến máy chủ!";
+        };
+
+        ws.onmessage = event => {
+            if (socket !== ws || leaving) {
+                return;
+            }
+
+            const message = event.data;
+
+            if (message.startsWith("ROLE|")) {
+
+                mySymbol = message.split("|")[1];
+                updateRoles();
+
+            } else if (message.startsWith("INFO|")) {
+
+                const parts = message.split("|");
+
+                if (parts.length >= 3) {
+                    $("nameX").textContent = decode(parts[1]);
+                    $("nameO").textContent = decode(parts[2]);
+                }
+
+            } else if (message.startsWith("STATE|")) {
+
+                updateGame(message);
+
+            } else if (message.startsWith("ERROR|")) {
+
+                $("message").textContent =
+                    message.substring(6);
+            }
+        };
+
+        ws.onclose = event => {
+            if (socket !== ws || leaving) {
+                return;
+            }
+
+            $("turn").textContent =
+                "Mất kết nối server";
+
+            $("message").textContent =
+                "Đang thử kết nối lại...";
+
+            $("surrenderButton").disabled = true;
+            $("rematchButton").disabled = true;
+
+            // Khong co quyen tham gia tran dau
+            if (event.code === 1008) {
+                $("message").textContent =
+                    "Phòng đã đóng hoặc bạn không có quyền tham gia.";
+                return;
+            }
+
+            scheduleReconnect();
+        };
+
+        ws.onerror = () => {
+            if (socket !== ws || leaving) {
+                return;
+            }
+
+            $("message").textContent =
+                "Có lỗi kết nối WebSocket!";
+        };
+    }
+
+    // Tu dong thu ket noi lai
+    function scheduleReconnect() {
+        if (leaving || reconnectTimer !== null) {
+            return;
+        }
+
+        reconnectAttempts++;
+
+        const delay = Math.min(
+            reconnectAttempts * 1000,
+            5000
+        );
+
+        reconnectTimer = setTimeout(() => {
+            reconnectTimer = null;
+            connectGame();
+        }, delay);
+    }
+
+    // Hien thi vai tro cua ban
+    function updateRoles() {
+        $("roleX").textContent =
+            mySymbol === "X" ? "Bạn" : "Đối thủ";
+
+        $("roleO").textContent =
+            mySymbol === "O" ? "Bạn" : "Đối thủ";
+    }
+
+    // Gui nuoc danh
+    function makeMove(row, col) {
+        if (!socket ||
+            socket.readyState !== WebSocket.OPEN) {
+            return;
+        }
+
+        if (!mySymbol || winner !== "-") {
+            return;
+        }
+
+        if (!xOnline || !oOnline) {
+            $("message").textContent =
+                "Đang chờ đối thủ kết nối!";
+            return;
+        }
+
+        if (currentTurn !== mySymbol) {
+            $("message").textContent =
+                "Chưa đến lượt của bạn!";
+            return;
+        }
+
+        const index = row * SIZE + col;
+
+        if (board[index] !== ".") {
+            $("message").textContent =
+                "Ô này đã được đánh!";
+            return;
+        }
+
+        // Server kiem tra nuoc di
+        socket.send("MOVE:" + row + ":" + col);
+    }
+
+    // Cap nhat trang thai tran dau
+    function updateGame(message) {
+        const parts = message.split("|");
+
+        // STATE|turn|winner|board|turnSeconds|
+        // reason|xOnline|oOnline|xRematch|oRematch|
+        // xRemaining|oRemaining
+
+        if (parts.length !== 12 ||
+            parts[3].length !== SIZE * SIZE) {
+
+            console.error("STATE không hợp lệ:", message);
+            return;
+        }
+
+        currentTurn = parts[1];
+        winner = parts[2];
+
+        const newBoard = parts[3].split("");
+
+        const turnSeconds = Number(parts[4]);
+        const reason = decode(parts[5]);
+
+        xOnline = parts[6] === "true";
+        oOnline = parts[7] === "true";
+
+        xRematch = parts[8] === "true";
+        oRematch = parts[9] === "true";
+
+        const xRemaining = Number(parts[10]);
+        const oRemaining = Number(parts[11]);
+
+        // Tim nuoc danh moi nhat
+        const changes = [];
+
+        for (let i = 0; i < newBoard.length; i++) {
+            if (previousBoard[i] === "." &&
+                newBoard[i] !== ".") {
+                changes.push(i);
+            }
+        }
+
+        // Chi danh dau khi co dung 1 nuoc moi
+        if (changes.length === 1) {
+            lastMoveIndex = changes[0];
+        }
+
+        // Neu ban co duoc dat lai
+        if (newBoard.every(cell => cell === ".")) {
+            lastMoveIndex = -1;
+        }
+
+        board = newBoard;
+        previousBoard = [...newBoard];
+
+        // Dong ho 1 phut
+        $("turnClock").textContent =
+            formatTime(turnSeconds);
+
+        $("turnClock").classList.toggle(
+            "low",
+            turnSeconds <= 10
+        );
+
+        // Trang thai ket noi
+        updateConnection("X", xOnline, xRemaining);
+        updateConnection("O", oOnline, oRemaining);
+
+        // To sang nguoi dang danh
+        $("cardX").classList.toggle(
+            "active",
+            winner === "-" &&
+            currentTurn === "X" &&
+            xOnline && oOnline
+        );
+
+        $("cardO").classList.toggle(
+            "active",
+            winner === "-" &&
+            currentTurn === "O" &&
+            xOnline && oOnline
+        );
+
+        // Cap nhat ban co
+        renderBoard();
+
+        // Nut dau hang
+        $("surrenderButton").disabled =
+            winner !== "-" ||
+            !mySymbol ||
+            !socket ||
+            socket.readyState !== WebSocket.OPEN;
+
+        // Nut tai dau
+        const myRematch =
+            mySymbol === "X" ? xRematch : oRematch;
+
+        $("rematchButton").disabled =
+            winner === "-" ||
+            !xOnline ||
+            !oOnline ||
+            !mySymbol ||
+            myRematch;
+
+        // Ket thuc tran
+        if (winner !== "-") {
+            $("turn").textContent =
+                "Trận đấu kết thúc";
+
+            if (winner === "D") {
+
+                $("message").textContent =
+                    "Trận đấu hòa! " + reason;
+
+            } else if (winner === mySymbol) {
+
+                $("message").textContent =
+                    "Bạn đã chiến thắng! " + reason;
+
+            } else {
+
+                $("message").textContent =
+                    "Bạn đã thua! " + reason;
+            }
+
+            if (myRematch) {
+                $("message").textContent +=
+                    " Đang chờ đối thủ tái đấu...";
+            }
+
+            return;
+        }
+
+        // Tam dung neu mat ket noi
+        if (!xOnline || !oOnline) {
+            $("turn").textContent =
+                "Trận đấu tạm dừng";
+
+            if (!xOnline && !oOnline) {
+                $("message").textContent =
+                    "Đang chờ hai người chơi kết nối...";
+
+            } else if (!xOnline) {
+                $("message").textContent =
+                    "Người chơi X mất kết nối. Đang chờ...";
+
+            } else {
+                $("message").textContent =
+                    "Người chơi O mất kết nối. Đang chờ...";
+            }
+
+            return;
+        }
+
+        // Hien thi luot hien tai
+        $("turn").textContent =
+            "Lượt chơi: " + currentTurn;
+
+        $("message").textContent =
+            currentTurn === mySymbol
+                ? "Đến lượt của bạn!"
+                : "Đang chờ đối thủ đánh...";
+    }
+
+    // Dinh dang dong ho mm:ss
+    function formatTime(seconds) {
+        const total = Math.max(
+            0,
+            Math.floor(Number(seconds) || 0)
+        );
+
+        const minutes = Math.floor(total / 60);
+        const remaining = total % 60;
+
+        return String(minutes).padStart(2, "0")
+            + ":" +
+            String(remaining).padStart(2, "0");
+    }
+
+    // Hien thi online/offline
+    function updateConnection(symbol, online, remaining) {
+        const element = $("status" + symbol);
+
+        element.className =
+            "connection " +
+            (online ? "online" : "offline");
+
+        if (online) {
+            element.textContent = "● Đã kết nối";
+
+        } else if (remaining >= 0) {
+            element.textContent =
+                "● Mất kết nối (" + remaining + "s)";
+
+        } else {
+            element.textContent =
+                "● Chưa kết nối";
+        }
+    }
+
+    // Ve lai ban co
+    function renderBoard() {
+        const cells = $("board").children;
+
+        for (let i = 0; i < board.length; i++) {
+            const value = board[i];
+
+            const cell = cells[i];
+
+            cell.textContent =
+                value === "." ? "" : value;
+
+            cell.className = "cell";
+
+            if (value === "X") {
+                cell.classList.add("x");
+            }
+
+            if (value === "O") {
+                cell.classList.add("o");
+            }
+
+            // Danh dau nuoc moi nhat
+            if (i === lastMoveIndex) {
+                cell.classList.add("last");
+            }
+        }
+
+        // To vang quan thang
+        if (winner === "X" || winner === "O") {
+            highlightWinner(winner);
+        }
+    }
+
+    // Kiem tra va to vang 5 quan thang
+    function highlightWinner(player) {
+        const directions = [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [1, -1]
+        ];
+
+        const cells = $("board").children;
+
+        for (let row = 0; row < SIZE; row++) {
+            for (let col = 0; col < SIZE; col++) {
+
+                if (board[row * SIZE + col] !== player) {
+                    continue;
+                }
+
+                for (const [dr, dc] of directions) {
+                    const winning = [];
+
+                    for (let k = 0; k < 5; k++) {
+                        const r = row + dr * k;
+                        const c = col + dc * k;
+
+                        if (r < 0 || r >= SIZE ||
+                            c < 0 || c >= SIZE ||
+                            board[r * SIZE + c] !== player) {
+                            break;
+                        }
+
+                        winning.push(r * SIZE + c);
+                    }
+
+                    if (winning.length === 5) {
+                        winning.forEach(index => {
+                            cells[index].classList.add("win");
+                        });
+
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    // Dau hang
+    function surrender() {
+        if (!socket ||
+            socket.readyState !== WebSocket.OPEN ||
+            winner !== "-") {
+            return;
+        }
+
+        const confirmed = confirm(
+            "Bạn có chắc chắn muốn đầu hàng không?"
+        );
+
+        if (confirmed) {
+            socket.send("SURRENDER");
+        }
+    }
+
+    // Tai dau
+    function requestRematch() {
+        if (!socket ||
+            socket.readyState !== WebSocket.OPEN ||
+            winner === "-") {
+            return;
+        }
+
+        socket.send("REMATCH");
+    }
+
+    // Quay ve menu
+    function leaveGame() {
+        const confirmed = confirm(
+            "Bạn muốn rời trận đấu và về menu?"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        leaving = true;
+
+        if (reconnectTimer !== null) {
+            clearTimeout(reconnectTimer);
+            reconnectTimer = null;
+        }
+
+        if (socket) {
+            socket.close();
+        }
+
+        // Server se xu ly mat ket noi
+        location.href = "/";
+    }
+</script>
+
+</body>
+</html>
