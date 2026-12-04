@@ -35,9 +35,110 @@
         button:hover {
             background: #1858ad;
         }
+
+        /* ACCOUNT PANEL */
+        .account-panel {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+
+            max-width: 650px;
+            margin: 20px auto;
+            padding: 14px 18px;
+
+            background: #1d2b43;
+            border: 1px solid #354965;
+            border-radius: 14px;
+        }
+
+        .account-panel[hidden] {
+            display: none;
+        }
+
+        .account-user {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .account-avatar {
+            display: grid;
+            place-items: center;
+
+            width: 48px;
+            height: 48px;
+            flex-shrink: 0;
+
+            background: #253855;
+            border-radius: 12px;
+            font-size: 25px;
+        }
+
+        .account-details {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+        }
+
+        #accountName {
+            color: #f8fafc;
+            font-size: 16px;
+            overflow-wrap: anywhere;
+        }
+
+        #accountEmail {
+            color: #94a3b8;
+            font-size: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        #logoutButton {
+            padding: 11px 16px;
+            border: none;
+            border-radius: 9px;
+            background: #c74856;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        #logoutButton:hover {
+            background: #e05a68;
+        }
+
+        @media (max-width: 500px) {
+            .account-panel {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            #logoutButton {
+                width: 100%;
+            }
+        }
     </style>
 </head>
 <body>
+
+<!-- THONG TIN TAI KHOAN -->
+<div class="account-panel" id="accountPanel" hidden>
+    <div class="account-user">
+        <div class="account-avatar">👤</div>
+
+        <div class="account-details">
+            <strong id="accountName">Đang tải...</strong>
+            <span id="accountEmail"></span>
+        </div>
+    </div>
+
+    <button id="logoutButton" type="button">
+        Đăng xuất
+    </button>
+</div>
 
 <h1>CARO ONLINE</h1>
 <p>Game Cờ Caro trực tuyến bằng Java Spring Boot</p>
@@ -57,6 +158,6 @@
 <button onclick="window.location.href='/game.html'">
     Chơi 2 người
 </button>
-
+<script type="module" src="/js/home-auth.js"></script>
 </body>
 </html>

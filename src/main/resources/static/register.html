@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đăng ký - Caro Online</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: #101827;
+            color: #f8fafc;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 430px;
+            background: #1d2b43;
+            border: 1px solid #354965;
+            border-radius: 18px;
+            padding: 32px;
+        }
+
+        h1 { margin: 0 0 8px; text-align: center; }
+        h1 span { color: #60a5fa; }
+
+        .subtitle {
+            color: #94a3b8;
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        label {
+            display: block;
+            margin: 15px 0 7px;
+            font-size: 13px;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border-radius: 9px;
+            border: 1px solid #455875;
+            background: #101827;
+            color: white;
+            outline: none;
+        }
+
+        input:focus { border-color: #60a5fa; }
+
+        button {
+            width: 100%;
+            margin-top: 23px;
+            padding: 14px;
+            border: 0;
+            border-radius: 9px;
+            background: #3169c6;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:disabled { opacity: .55; cursor: wait; }
+
+        #message {
+            min-height: 20px;
+            margin: 15px 0;
+            color: #fbbf24;
+            font-size: 13px;
+            text-align: center;
+        }
+
+        .footer {
+            text-align: center;
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+        a { color: #60a5fa; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>CARO <span>ONLINE</span></h1>
+    <p class="subtitle">Tạo tài khoản người chơi</p>
+
+    <form id="registerForm">
+        <label for="username">Tên người chơi</label>
+        <input id="username" type="text"
+               minlength="3" maxlength="30"
+               required autocomplete="nickname">
+
+        <label for="email">Email</label>
+        <input id="email" type="email"
+               required autocomplete="email">
+
+        <label for="password">Mật khẩu</label>
+        <input id="password" type="password"
+               minlength="6" required
+               autocomplete="new-password">
+
+        <label for="confirmPassword">Nhập lại mật khẩu</label>
+        <input id="confirmPassword" type="password"
+               minlength="6" required
+               autocomplete="new-password">
+
+        <button id="registerButton" type="submit">
+            ĐĂNG KÝ
+        </button>
+    </form>
+
+    <p id="message" role="status"></p>
+
+    <div class="footer">
+        Đã có tài khoản?
+        <a href="/login.html">Đăng nhập</a>
+    </div>
+</div>
+
+<script type="module">
+    import { auth, database } from "./js/firebase-config.js";
+
+    import {
+        createUserWithEmailAndPassword,
+        updateProfile,
+        signOut
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+    import {
+        ref,
+        set
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+    const form = document.getElementById("registerForm");
+    const message = document.getElementById("message");
+    const button = document.getElementById("registerButton");
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const username =
+            document.getElementById("username").value.trim();
+
+        const email =
+            document.getElementById("email").value.trim();
+
+        const password =
+            document.getElementById("password").value;
+
+        const confirmPassword =
+            document.getElementById("confirmPassword").value;
+
+        if (password !== confirmPassword) {
+            message.textContent = "Mật khẩu nhập lại không khớp!";
+            return;
+        }
+
+        button.disabled = true;
+        message.textContent = "Đang tạo tài khoản...";
+
+        try {
+            // Tao tai khoan Firebase Authentication
+            const result = await createUserWithEmailAndPassword(
+                auth, email, password
+            );
+
+            const user = result.user;
+
+            // Luu ten hien thi
+            await updateProfile(user, {
+                displayName: username
+            });
+
+            // Luu ho so vao Realtime Database
+            await set(ref(database, "users/" + user.uid), {
+                username: username,
+                email: user.email
+            });
+
+            message.textContent = "Đăng ký thành công!";
+
+            // Dang xuat de nguoi choi dang nhap lai
+            await signOut(auth);
+
+            window.location.href = "/login.html";
+
+        } catch (error) {
+            console.error(error);
+
+            const errors = {
+                "auth/email-already-in-use": "Email này đã được sử dụng.",
+                "auth/invalid-email": "Email không hợp lệ.",
+                "auth/weak-password": "Mật khẩu quá yếu.",
+                "auth/operation-not-allowed":
+                    "Chưa bật Email/Password trong Firebase.",
+                "PERMISSION_DENIED":
+                    "Database từ chối lưu hồ sơ. Kiểm tra Rules.",
+                "permission-denied":
+                    "Database từ chối lưu hồ sơ. Kiểm tra Rules."
+            };
+
+            message.textContent =
+                errors[error.code] ||
+                "Có lỗi khi đăng ký hoặc lưu hồ sơ: " + error.message;
+
+        } finally {
+            button.disabled = false;
+        }
+    });
+</script>
+</body>
+</html>

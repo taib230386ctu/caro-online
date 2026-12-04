@@ -1,0 +1,526 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Đăng nhập - Caro Online</title>
+
+    <style>
+        :root {
+            --bg: #101827;
+            --panel: #1d2b43;
+            --border: #354965;
+            --blue: #60a5fa;
+            --primary: #3169c6;
+            --muted: #94a3b8;
+            --text: #f8fafc;
+            --yellow: #fbbf24;
+            --green: #6ee7b7;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 430px;
+            padding: 34px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            box-shadow: 0 18px 50px #0003;
+        }
+
+        .logo {
+            text-align: center;
+            font-size: 29px;
+            font-weight: 800;
+        }
+
+        .logo span {
+            color: var(--blue);
+        }
+
+        .subtitle {
+            margin: 10px 0 30px;
+            color: var(--muted);
+            text-align: center;
+            font-size: 14px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            margin: 16px 0 8px;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            border-radius: 9px;
+            border: 1px solid #455875;
+            background: var(--bg);
+            color: white;
+            outline: none;
+            font-size: 14px;
+        }
+
+        input:focus {
+            border-color: var(--blue);
+        }
+
+        .password-box {
+            position: relative;
+        }
+
+        .password-box input {
+            padding-right: 65px;
+        }
+
+        .toggle-password {
+            position: absolute;
+            top: 50%;
+            right: 10px;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            color: var(--blue);
+            cursor: pointer;
+            padding: 8px;
+        }
+
+        .options {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 12px;
+            font-size: 13px;
+        }
+
+        a {
+            color: var(--blue);
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            margin-top: 25px;
+            border: none;
+            border-radius: 9px;
+            background: var(--primary);
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: #3975dc;
+        }
+
+        .btn:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        #message {
+            min-height: 24px;
+            margin: 18px 0;
+            text-align: center;
+            font-size: 13px;
+            color: var(--yellow);
+            line-height: 1.5;
+        }
+
+        #message.success {
+            color: var(--green);
+        }
+
+        .recovery {
+            display: none;
+            margin-top: 18px;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+        }
+
+        .recovery.show {
+            display: block;
+        }
+
+        .recovery p {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .recovery .btn {
+            margin-top: 14px;
+        }
+
+        .footer {
+            margin-top: 20px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        @media (max-width: 480px) {
+            .card {
+                padding: 25px 20px;
+            }
+
+            .logo {
+                font-size: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="card">
+
+    <div class="logo">
+        CARO <span>ONLINE</span>
+    </div>
+
+    <p class="subtitle">
+        Đăng nhập để bắt đầu hành trình Caro
+    </p>
+
+    <form id="loginForm">
+
+        <label for="email">Email</label>
+
+        <input
+                id="email"
+                type="email"
+                placeholder="Nhập email"
+                autocomplete="email"
+                required
+        >
+
+        <label for="password">Mật khẩu</label>
+
+        <div class="password-box">
+
+            <input
+                    id="password"
+                    type="password"
+                    placeholder="Nhập mật khẩu"
+                    autocomplete="current-password"
+                    required
+            >
+
+            <button
+                    type="button"
+                    class="toggle-password"
+                    id="togglePassword">
+                Hiện
+            </button>
+
+        </div>
+
+        <div class="options">
+            <a href="#" id="forgotPassword">
+                Quên mật khẩu?
+            </a>
+        </div>
+
+        <button
+                class="btn"
+                id="loginButton"
+                type="submit">
+            ĐĂNG NHẬP
+        </button>
+
+    </form>
+
+    <p id="message" role="status"></p>
+
+    <!-- Bo sung ho so neu dang ky truoc do bi loi -->
+    <div class="recovery" id="recoveryBox">
+
+        <strong>Hoàn tất hồ sơ người chơi</strong>
+
+        <p>
+            Tài khoản đã đăng nhập nhưng chưa có
+            hồ sơ trong Database.
+        </p>
+
+        <label for="recoveryName">
+            Tên người chơi
+        </label>
+
+        <input
+                id="recoveryName"
+                type="text"
+                minlength="3"
+                maxlength="30"
+                placeholder="Nhập tên người chơi"
+        >
+
+        <button
+                type="button"
+                class="btn"
+                id="saveProfileButton">
+            LƯU HỒ SƠ
+        </button>
+
+    </div>
+
+    <div class="footer">
+        Chưa có tài khoản?
+        <a href="/register.html">Đăng ký ngay</a>
+    </div>
+
+</div>
+
+<script type="module">
+
+    import { auth, database }
+        from "./js/firebase-config.js";
+
+    import {
+        signInWithEmailAndPassword,
+        sendPasswordResetEmail,
+        updateProfile,
+        onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+    import {
+        ref,
+        get,
+        set
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+    const $ = id => document.getElementById(id);
+
+    const loginForm = $("loginForm");
+    const loginButton = $("loginButton");
+    const message = $("message");
+
+    let recoveringUser = null;
+
+    function showMessage(text, success = false) {
+        message.textContent = text;
+        message.classList.toggle("success", success);
+    }
+
+    function setLoading(loading) {
+        loginButton.disabled = loading;
+        loginButton.textContent =
+            loading ? "ĐANG ĐĂNG NHẬP..." : "ĐĂNG NHẬP";
+    }
+
+    function errorMessage(error) {
+        const errors = {
+            "auth/invalid-email":
+                "Địa chỉ email không hợp lệ.",
+
+            "auth/invalid-credential":
+                "Email hoặc mật khẩu không chính xác.",
+
+            "auth/user-disabled":
+                "Tài khoản đã bị vô hiệu hóa.",
+
+            "auth/too-many-requests":
+                "Quá nhiều lần thử. Vui lòng thử lại sau.",
+
+            "auth/network-request-failed":
+                "Không thể kết nối Firebase. Kiểm tra mạng.",
+
+            "auth/operation-not-allowed":
+                "Chưa bật Email/Password trong Firebase.",
+
+            "PERMISSION_DENIED":
+                "Database từ chối truy cập. Kiểm tra Rules.",
+
+            "permission-denied":
+                "Database từ chối truy cập. Kiểm tra Rules."
+        };
+
+        return errors[error.code] ||
+            "Có lỗi xảy ra: " + error.message;
+    }
+
+    // Xem / an mat khau
+    $("togglePassword").addEventListener("click", () => {
+        const password = $("password");
+
+        const visible = password.type === "text";
+
+        password.type = visible ? "password" : "text";
+
+        $("togglePassword").textContent =
+            visible ? "Hiện" : "Ẩn";
+    });
+
+    // Kiem tra ho so trong database
+    async function checkProfile(user) {
+        const profileRef = ref(
+            database,
+            "users/" + user.uid
+        );
+
+        const snapshot = await get(profileRef);
+
+        if (snapshot.exists()) {
+            showMessage("Đăng nhập thành công!", true);
+
+            // Firebase Auth tu quan ly phien dang nhap
+            window.location.replace("/");
+            return;
+        }
+
+        // Da co tai khoan Auth nhung chua co ho so
+        recoveringUser = user;
+
+        $("recoveryName").value =
+            user.displayName || "";
+
+        $("recoveryBox").classList.add("show");
+
+        showMessage(
+            "Đăng nhập thành công. Hãy hoàn tất hồ sơ trước."
+        );
+    }
+
+    // Dang nhap
+    loginForm.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const email = $("email").value.trim();
+        const password = $("password").value;
+
+        setLoading(true);
+        showMessage("Đang xác thực tài khoản...");
+
+        try {
+            const result = await signInWithEmailAndPassword(
+                auth,
+                email,
+                password
+            );
+
+            await checkProfile(result.user);
+
+        } catch (error) {
+            console.error(error);
+            showMessage(errorMessage(error));
+
+        } finally {
+            setLoading(false);
+        }
+    });
+
+    // Khoi phuc ho so neu truoc do luu bi loi
+    $("saveProfileButton").addEventListener("click", async () => {
+        if (!recoveringUser) return;
+
+        const username = $("recoveryName").value.trim();
+
+        if (username.length < 3 || username.length > 30) {
+            showMessage(
+                "Tên người chơi phải từ 3 đến 30 ký tự."
+            );
+            return;
+        }
+
+        const button = $("saveProfileButton");
+        button.disabled = true;
+
+        try {
+            await updateProfile(recoveringUser, {
+                displayName: username
+            });
+
+            await set(
+                ref(database, "users/" + recoveringUser.uid),
+                {
+                    username: username,
+                    email: recoveringUser.email
+                }
+            );
+
+            showMessage(
+                "Hoàn tất hồ sơ thành công!", true
+            );
+
+            window.location.replace("/");
+
+        } catch (error) {
+            console.error(error);
+            showMessage(errorMessage(error));
+
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    // Quen mat khau
+    $("forgotPassword").addEventListener("click", async event => {
+        event.preventDefault();
+
+        const email = $("email").value.trim();
+
+        if (!email) {
+            showMessage(
+                "Vui lòng nhập email trước khi đặt lại mật khẩu."
+            );
+            return;
+        }
+
+        try {
+            await sendPasswordResetEmail(auth, email);
+
+            showMessage(
+                "Nếu email có tài khoản hợp lệ, " +
+                "bạn sẽ nhận được hướng dẫn đặt lại mật khẩu.",
+                true
+            );
+
+        } catch (error) {
+            console.error(error);
+            showMessage(errorMessage(error));
+        }
+    });
+
+    // Neu tai khoan da dang nhap tu truoc
+    onAuthStateChanged(auth, async user => {
+        if (!user || recoveringUser) return;
+
+        try {
+            await checkProfile(user);
+
+        } catch (error) {
+            console.error(error);
+            showMessage(errorMessage(error));
+        }
+    });
+
+</script>
+
+</body>
+</html>
