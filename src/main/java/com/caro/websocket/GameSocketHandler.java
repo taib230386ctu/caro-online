@@ -1,6 +1,16 @@
 
 package com.caro.websocket;
 
+import com.google.api.core.ApiFuture;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseToken;
+
+import com.caro.service.MatchHistoryService;
+import com.google.api.core.ApiFutureCallback;
+import com.google.api.core.ApiFutures;
+import com.google.common.util.concurrent.MoreExecutors;
+import java.util.UUID;
+
 import com.caro.model.GameState;
 import com.caro.service.RoomService;
 import jakarta.annotation.PreDestroy;
@@ -21,6 +31,14 @@ public class GameSocketHandler extends TextWebSocketHandler {
     private static final long GRACE_MS = 30_000;
 
     private final RoomService roomService;
+    private final MatchHistoryService matchHistoryService;
+    // Ket noi WebSocket dang cho xac thuc Firebase
+    private final Map<String, WebSocketSession> pendingAuth =
+            new ConcurrentHashMap<>();
+
+    // UID da duoc server xac minh cho tung WebSocket
+    private final Map<String, String> sessionUsers =
+            new ConcurrentHashMap<>();
 
     private final Map<String, Match> matches =
             new ConcurrentHashMap<>();
@@ -50,12 +68,27 @@ public class GameSocketHandler extends TextWebSocketHandler {
 
         boolean xRematch = false;
         boolean oRematch = false;
+
+        // Ma rieng cho tung van dau
+        String matchId = UUID.randomUUID().toString();
+        String roomCode;
+
+        // Trang thai luu Firebase
+        boolean historySaved = false;
+        boolean historySaving = false;
+
+        // Thoi diem duoc thu ghi tiep neu that bai
+        long nextSaveAttemptAt = 0;
+
     }
 
-    public GameSocketHandler(RoomService roomService) {
-        this.roomService = roomService;
+    public GameSocketHandler(
+            RoomService roomService,
+            MatchHistoryService matchHistoryService) {
 
-        // Server cap nhat dong ho moi giay
+        this.roomService = roomService;
+        this.matchHistoryService = matchHistoryService;
+
         scheduler.scheduleAtFixedRate(
                 this::updateAllMatches,
                 1, 1, TimeUnit.SECONDS
@@ -63,106 +96,189 @@ public class GameSocketHandler extends TextWebSocketHandler {
     }
 
     // Ket noi vao tran dau
+
     @Override
     public void afterConnectionEstablished(
             WebSocketSession session) throws Exception {
 
-        try {
-            Map<String, String> params = readQuery(
-                    session.getUri() == null
-                            ? null
-                            : session.getUri().getRawQuery()
-            );
+        // Chua cho vao tran neu chua xac thuc
+        pendingAuth.put(session.getId(), session);
 
-            String code = params.getOrDefault("code", "")
-                    .toUpperCase(java.util.Locale.ROOT);
-
-            String playerId =
-                    params.getOrDefault("playerId", "");
-
-            char symbol =
-                    roomService.getPlayerSymbol(code, playerId);
-
-            Match match = matches.computeIfAbsent(
-                    code, k -> new Match()
-            );
-
-            synchronized (match) {
-                WebSocketSession old = symbol == 'X'
-                        ? match.xSession : match.oSession;
-
-                if (symbol == 'X') {
-                    match.xSession = session;
-                    match.xDisconnectedAt = null;
-                } else {
-                    match.oSession = session;
-                    match.oDisconnectedAt = null;
-                }
-
-                sessionRooms.put(session.getId(), code);
-                sessionRoles.put(session.getId(), symbol);
-
-                send(session, "ROLE|" + symbol);
-
-                // Gui ten hai nguoi choi
-                Map<String, String> names =
-                        roomService.getPlayerNames(code);
-
-                String xName = encode(names.get("X"));
-                String oName = encode(names.get("O"));
-
-                broadcast(match,
-                        "INFO|" + xName + "|" + oName);
-
-                broadcastState(match);
-
-                // Dong ket noi cu neu nguoi choi tai lai trang
-                if (old != null && old != session && old.isOpen()) {
-                    old.close();
+        // Yeu cau xac thuc trong vong 10 giay
+        scheduler.schedule(() -> {
+            if (pendingAuth.remove(session.getId(), session)) {
+                try {
+                    session.close(CloseStatus.POLICY_VIOLATION);
+                } catch (Exception ignored) {
                 }
             }
+        }, 10, TimeUnit.SECONDS);
+    }
 
-        } catch (Exception e) {
+    private void authenticateSession(
+            WebSocketSession session,
+            String payload) throws Exception {
+
+        if (!payload.startsWith("AUTH|")) {
             session.close(CloseStatus.POLICY_VIOLATION);
+            return;
+        }
+
+        String idToken = payload.substring(5).trim();
+
+        if (idToken.isEmpty() || idToken.length() > 8192) {
+            session.close(CloseStatus.POLICY_VIOLATION);
+            return;
+        }
+
+        // Xac minh Firebase ID Token
+        FirebaseToken decoded;
+
+        try {
+            decoded = FirebaseAuth.getInstance()
+                    .verifyIdToken(idToken);
+        } catch (Exception e) {
+            pendingAuth.remove(session.getId());
+            session.close(CloseStatus.POLICY_VIOLATION);
+            return;
+        }
+
+        // UID nay lay tu token da xac minh
+        String playerId = decoded.getUid();
+
+        Map<String, String> params = readQuery(
+                session.getUri() == null
+                        ? null
+                        : session.getUri().getRawQuery()
+        );
+
+        String code = params.getOrDefault("code", "")
+                .toUpperCase(java.util.Locale.ROOT);
+
+        if (code.isBlank()) {
+            session.close(CloseStatus.POLICY_VIOLATION);
+            return;
+        }
+
+        // Server kiem tra nguoi nay co thuoc phong
+        char symbol;
+
+        try {
+            symbol = roomService.getPlayerSymbol(
+                    code, playerId
+            );
+        } catch (Exception e) {
+            pendingAuth.remove(session.getId());
+            session.close(CloseStatus.POLICY_VIOLATION);
+            return;
+        }
+
+        Match match = matches.computeIfAbsent(
+                code, key -> new Match()
+        );
+        match.roomCode = code;
+
+        synchronized (match) {
+            if (!session.isOpen() ||
+                    pendingAuth.get(session.getId()) != session) {
+                return;
+            }
+
+            WebSocketSession old = symbol == 'X'
+                    ? match.xSession
+                    : match.oSession;
+
+            if (symbol == 'X') {
+                match.xSession = session;
+                match.xDisconnectedAt = null;
+            } else {
+                match.oSession = session;
+                match.oDisconnectedAt = null;
+            }
+
+            sessionRooms.put(session.getId(), code);
+            sessionRoles.put(session.getId(), symbol);
+            sessionUsers.put(session.getId(), playerId);
+
+            pendingAuth.remove(session.getId());
+
+            send(session, "ROLE|" + symbol);
+
+            Map<String, String> names =
+                    roomService.getPlayerNames(code);
+
+            String xName = encode(names.get("X"));
+            String oName = encode(names.get("O"));
+
+            broadcast(
+                    match,
+                    "INFO|" + xName + "|" + oName
+            );
+
+            broadcastState(match);
+
+            // Khi reconnect, dong ket noi cu
+            if (old != null &&
+                    old != session &&
+                    old.isOpen()) {
+                old.close();
+            }
         }
     }
 
+
+
     // Nhan lenh tu trinh duyet
+
     @Override
     protected void handleTextMessage(
             WebSocketSession session,
             TextMessage message) throws Exception {
 
-        String code = sessionRooms.get(session.getId());
-        Character role = sessionRoles.get(session.getId());
+        String sessionId = session.getId();
+        String payload = message.getPayload();
 
-        if (code == null || role == null) return;
+        String code = sessionRooms.get(sessionId);
+        Character role = sessionRoles.get(sessionId);
+
+        // Ket noi moi phai gui AUTH truoc
+        if (code == null || role == null) {
+            if (pendingAuth.containsKey(sessionId)) {
+                authenticateSession(session, payload);
+            } else {
+                session.close(CloseStatus.POLICY_VIOLATION);
+            }
+            return;
+        }
+
+        // Khong chap nhan AUTH lai giua tran
+        if (payload.startsWith("AUTH|")) {
+            session.close(CloseStatus.POLICY_VIOLATION);
+            return;
+        }
 
         Match match = matches.get(code);
         if (match == null) return;
 
         synchronized (match) {
             WebSocketSession active = role == 'X'
-                    ? match.xSession : match.oSession;
+                    ? match.xSession
+                    : match.oSession;
 
             if (active != session) return;
 
             try {
-                // Xac nhan van con quyen tham gia
-                Map<String, String> params = readQuery(
-                        session.getUri().getRawQuery()
-                );
+                // Lay UID da duoc Firebase xac minh
+                String playerId = sessionUsers.get(sessionId);
 
-                String playerId =
-                        params.getOrDefault("playerId", "");
+                if (playerId == null ||
+                        roomService.getPlayerSymbol(
+                                code, playerId) != role) {
 
-                if (roomService.getPlayerSymbol(code, playerId)
-                        != role) {
                     throw new IllegalStateException(
-                            "Khong co quyen choi");
+                            "Khong co quyen choi"
+                    );
                 }
-
-                String payload = message.getPayload();
 
                 if (payload.startsWith("MOVE:")) {
                     handleMove(match, role, payload);
@@ -175,14 +291,20 @@ public class GameSocketHandler extends TextWebSocketHandler {
 
                 } else {
                     throw new IllegalArgumentException(
-                            "Lenh khong hop le");
+                            "Lenh khong hop le"
+                    );
                 }
 
             } catch (Exception e) {
-                send(session, "ERROR|" + e.getMessage());
+                send(session, "ERROR|" + encode(
+                        e.getMessage() == null
+                                ? "Lenh khong hop le"
+                                : e.getMessage()
+                ));
             }
         }
     }
+
 
     // Xu ly nuoc danh
     private void handleMove(
@@ -235,20 +357,35 @@ public class GameSocketHandler extends TextWebSocketHandler {
             throw new IllegalStateException(
                     "Can du 2 nguoi de tai dau");
         }
-
+        if (!match.historySaved) {
+            throw new IllegalStateException(
+                    "Dang luu ket qua, vui long thu lai"
+            );
+        }
         if (role == 'X') {
             match.xRematch = true;
         } else {
             match.oRematch = true;
         }
 
+
         if (match.xRematch && match.oRematch) {
-            // Tao ban co va dong ho moi
+
+            // Tao van dau moi
             match.game = new GameState();
+
+            // Tao ID rieng cho van tai dau
+            match.matchId = UUID.randomUUID().toString();
+
+            // Reset trang thai luu lich su
+            match.historySaved = false;
+            match.historySaving = false;
+            match.nextSaveAttemptAt = 0;
 
             match.xRematch = false;
             match.oRematch = false;
         }
+
 
         broadcastState(match);
     }
@@ -291,10 +428,22 @@ public class GameSocketHandler extends TextWebSocketHandler {
                     if (!xOnline && !oOnline) {
                         Long last = latestDisconnect(match);
 
+
                         if (last != null && now - last >= GRACE_MS) {
+
+                            // Neu van da ket thuc nhung chua luu,
+                            // tiep tuc thu ghi Firebase truoc khi xoa phong.
+                            if (match.game.getWinner() != '-'
+                                    && !match.historySaved) {
+
+                                saveFinishedMatch(code, match);
+                                continue;
+                            }
+
                             matches.remove(code, match);
                             roomService.deleteRoom(code);
                         }
+
                         continue;
                     }
 
@@ -350,7 +499,11 @@ public class GameSocketHandler extends TextWebSocketHandler {
 
     // Gui trang thai tran cho hai nguoi
     private void broadcastState(Match match) {
+        if (match.game.getWinner() != '-'
+                && match.roomCode != null) {
 
+            saveFinishedMatch(match.roomCode, match);
+        }
         Map<String, Object> data = match.game.snapshot();
 
         long now = System.currentTimeMillis();
@@ -368,6 +521,15 @@ public class GameSocketHandler extends TextWebSocketHandler {
                 + match.oRematch + "|"
                 + remaining(match.xDisconnectedAt, now) + "|"
                 + remaining(match.oDisconnectedAt, now);
+
+        String[] fields = state.split("\\|", -1);
+
+        if (fields.length != 12) {
+            System.err.println(
+                    "LOI STATE: Co " + fields.length
+                            + " truong, can 12 truong"
+            );
+        }
 
 
         broadcast(match, state);
@@ -418,6 +580,9 @@ public class GameSocketHandler extends TextWebSocketHandler {
     public void afterConnectionClosed(
             WebSocketSession session,
             CloseStatus status) {
+
+        pendingAuth.remove(session.getId());
+        sessionUsers.remove(session.getId());
 
         String code = sessionRooms.remove(session.getId());
         Character role = sessionRoles.remove(session.getId());
@@ -477,4 +642,113 @@ public class GameSocketHandler extends TextWebSocketHandler {
     public void shutdown() {
         scheduler.shutdownNow();
     }
+
+    private void saveFinishedMatch(
+            String roomCode,
+            Match match) {
+
+        // Chi luu khi tran da ket thuc
+        char winner = match.game.getWinner();
+
+        if (winner == '-') {
+            return;
+        }
+
+        // Khong luu trung va khong gui hai yeu cau cung luc
+        if (match.historySaved || match.historySaving) {
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+
+        if (now < match.nextSaveAttemptAt) {
+            return;
+        }
+
+        // Luu lai ma van dau hien tai
+        final String matchId = match.matchId;
+
+        try {
+            Map<String, String> playerIds =
+                    roomService.getPlayerIds(roomCode);
+
+            Map<String, Object> data =
+                    match.game.snapshot();
+
+            String reason = String.valueOf(
+                    data.get("reason")
+            );
+
+            match.historySaving = true;
+
+            ApiFuture<Void> future =
+                    matchHistoryService.saveMatch(
+                            matchId,
+                            roomCode,
+                            playerIds.get("X"),
+                            playerIds.get("O"),
+                            winner,
+                            reason
+                    );
+
+            // Nhan ket qua ghi Firebase
+            ApiFutures.addCallback(
+                    future,
+                    new ApiFutureCallback<Void>() {
+
+                        @Override
+                        public void onSuccess(Void result) {
+                            synchronized (match) {
+
+                                // Bo qua callback cua van cu
+                                if (!match.matchId.equals(matchId)) {
+                                    return;
+                                }
+
+                                match.historySaved = true;
+                                match.historySaving = false;
+
+                                System.out.println(
+                                        "Da luu lich su tran: "
+                                                + matchId
+                                );
+                            }
+                        }
+
+                        @Override
+                        public void onFailure(Throwable error) {
+                            synchronized (match) {
+
+                                if (!match.matchId.equals(matchId)) {
+                                    return;
+                                }
+
+                                match.historySaving = false;
+
+                                // Thu lai sau 5 giay
+                                match.nextSaveAttemptAt =
+                                        System.currentTimeMillis()
+                                                + 5000;
+
+                                System.err.println(
+                                        "Loi luu Firebase: "
+                                                + error.getMessage()
+                                );
+                            }
+                        }
+                    },
+                    MoreExecutors.directExecutor()
+            );
+
+        } catch (Exception e) {
+            match.historySaving = false;
+            match.nextSaveAttemptAt =
+                    System.currentTimeMillis() + 5000;
+
+            System.err.println(
+                    "Khong the luu tran: " + e.getMessage()
+            );
+        }
+    }
+
 }

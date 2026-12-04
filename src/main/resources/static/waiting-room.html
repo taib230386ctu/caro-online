@@ -3,260 +3,579 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Phòng chờ - Caro Online</title>
 
     <style>
-        * {
-            box-sizing: border-box;
+        :root {
+            --bg: #101827;
+            --panel: #1d2b43;
+            --panel2: #253855;
+            --border: #354965;
+            --blue: #60a5fa;
+            --red: #fb7185;
+            --green: #6ee7b7;
+            --yellow: #fbbf24;
+            --text: #f8fafc;
+            --muted: #94a3b8;
         }
+
+        * { box-sizing: border-box; }
 
         body {
             margin: 0;
             min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #141e30;
-            color: white;
-            font-family: Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Segoe UI", Arial, sans-serif;
+            display: grid;
+            place-items: center;
+            padding: 20px;
         }
 
         .container {
-            width: 95%;
-            max-width: 530px;
+            width: 100%;
+            max-width: 590px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 20px;
             padding: 30px;
-            border-radius: 16px;
-            background: #243650;
-            text-align: center;
         }
 
         h1 {
-            color: #66aaff;
+            text-align: center;
+            font-size: 28px;
+            margin: 0;
+        }
+
+        h1 span { color: var(--blue); }
+
+        .subtitle {
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px;
+            margin: 8px 0 25px;
+        }
+
+        .account {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--panel2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 22px;
+        }
+
+        .account-avatar {
+            display: grid;
+            place-items: center;
+            width: 45px;
+            height: 45px;
+            background: #3169c633;
+            border-radius: 12px;
+            font-size: 23px;
+            flex-shrink: 0;
+        }
+
+        .account-info { min-width: 0; }
+
+        .account-info strong {
+            display: block;
+            overflow-wrap: anywhere;
+        }
+
+        .account-info small {
+            display: block;
+            color: var(--muted);
+            margin-top: 4px;
+            overflow-wrap: anywhere;
+        }
+
+        h2 {
+            text-align: center;
+            margin: 0 0 20px;
+            font-size: 21px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 9px;
+            color: var(--muted);
         }
 
         input {
-            padding: 13px;
-            border-radius: 8px;
-            border: 1px solid #789;
             width: 100%;
-            margin: 7px 0;
-            font-size: 16px;
+            background: var(--bg);
+            border: 1px solid #455875;
+            color: white;
+            padding: 14px;
+            border-radius: 9px;
+            outline: none;
+            font-size: 15px;
+            text-transform: uppercase;
+            margin-bottom: 16px;
         }
+
+        input:focus { border-color: var(--blue); }
 
         button {
-            padding: 13px 18px;
             border: none;
-            border-radius: 8px;
-            background: #3078dc;
+            padding: 13px 16px;
+            border-radius: 9px;
+            background: #3169c6;
             color: white;
-            cursor: pointer;
+            font: inherit;
             font-weight: bold;
-            margin: 5px;
+            cursor: pointer;
         }
 
-        button:hover {
-            background: #1b5db8;
-        }
+        button:hover:not(:disabled) { filter: brightness(1.12); }
 
         button:disabled {
-            opacity: 0.5;
+            opacity: .45;
             cursor: not-allowed;
         }
 
+        .btn {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn.secondary { background: #405775; }
+        .btn.danger { background: #c74856; }
+
+        #entry, #lobby { display: none; }
+
+        .room-code-box {
+            padding: 20px;
+            text-align: center;
+            background: var(--panel2);
+            border-radius: 14px;
+        }
+
+        .room-code-box small {
+            display: block;
+            color: var(--muted);
+            margin-bottom: 10px;
+        }
+
+        .room-code {
+            color: var(--yellow);
+            font-size: 29px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            overflow-wrap: anywhere;
+        }
+
+        .room-code-box button {
+            margin-top: 14px;
+            padding: 10px 14px;
+            background: #405775;
+            font-size: 13px;
+        }
+
+        #roomStatus {
+            text-align: center;
+            margin: 20px 0;
+            font-weight: 700;
+        }
+
+        .ready { color: var(--green); }
+        .waiting { color: var(--yellow); }
+
         .players {
-            display: flex;
-            gap: 12px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
             margin: 20px 0;
         }
 
         .player {
-            flex: 1;
+            background: var(--panel2);
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            padding: 20px 10px;
+            text-align: center;
             min-width: 0;
-            border-radius: 12px;
-            background: #344b6b;
-            padding: 15px 8px;
+        }
+
+        .player.mine { border-color: var(--blue); }
+
+        .symbol {
+            font-size: 42px;
+            font-weight: 900;
+        }
+
+        .symbol.x { color: var(--blue); }
+        .symbol.o { color: var(--red); }
+
+        .player h3 {
+            margin: 12px 0;
+            font-size: 16px;
             overflow-wrap: anywhere;
         }
 
-        .player strong {
-            font-size: 28px;
+        .player p {
+            margin: 8px 0;
+            font-size: 13px;
         }
 
-        .ready {
-            color: #65e69d;
+        .player small {
+            color: var(--muted);
         }
 
-        .waiting {
-            color: #ffd166;
+        .actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
         }
 
-        .room-code {
-            font-size: 28px;
-            font-weight: bold;
-            color: #ffd166;
+        .actions .full { grid-column: 1 / -1; }
+
+        #gameStatus {
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px;
+            margin: 17px 0;
         }
 
         #message {
+            margin: 18px 0 0;
             min-height: 20px;
-            color: #ffb1b1;
+            text-align: center;
+            color: var(--yellow);
+            font-size: 13px;
+            line-height: 1.5;
         }
 
-        #lobby {
-            display: none;
+        @media(max-width: 480px) {
+            .container { padding: 20px 15px; }
+            .players { gap: 8px; }
+            .player { padding: 15px 6px; }
+            .room-code { font-size: 23px; }
         }
     </style>
 </head>
-<body>
 
+<body>
 <div class="container">
 
-    <h1>CARO ONLINE</h1>
+    <h1>CARO <span>ONLINE</span></h1>
+    <p class="subtitle">PHÒNG CHỜ MULTIPLAYER • 20×20</p>
 
-    <!-- FORM TAO / THAM GIA PHONG -->
-    <div id="entry">
-        <h2 id="formTitle">Tạo phòng</h2>
-
-        <input id="playerName"
-               placeholder="Nhập tên của bạn"
-               maxlength="30">
-
-        <input id="roomInput"
-               placeholder="Nhập mã phòng"
-               maxlength="10"
-               style="display:none">
-
-        <button id="submitButton" onclick="submitRoom()">
-            Xác nhận
-        </button>
+    <!-- TAI KHOAN -->
+    <div class="account">
+        <div class="account-avatar">👤</div>
+        <div class="account-info">
+            <strong id="accountName">Đang xác thực...</strong>
+            <small id="accountEmail"></small>
+        </div>
     </div>
 
+    <!-- TAO HOAC THAM GIA PHONG -->
+    <section id="entry">
+        <h2 id="formTitle">Tạo phòng</h2>
+
+        <div id="joinFields" hidden>
+            <label for="roomInput">Mã phòng</label>
+            <input id="roomInput"
+                   placeholder="Ví dụ: CARO123456"
+                   maxlength="10"
+                   autocomplete="off">
+        </div>
+
+        <button class="btn"
+                id="submitButton"
+                type="button">
+            Tạo phòng mới
+        </button>
+
+        <button class="btn secondary"
+                id="backButton"
+                type="button">
+            Về menu
+        </button>
+    </section>
+
     <!-- PHONG CHO -->
-    <div id="lobby">
-        <p>Mã phòng:</p>
+    <section id="lobby">
 
-        <div class="room-code" id="roomCode"></div>
+        <div class="room-code-box">
+            <small>MÃ PHÒNG CỦA BẠN</small>
+            <div class="room-code" id="roomCode"></div>
 
-        <button onclick="copyCode()">Sao chép mã phòng</button>
+            <button id="copyButton" type="button">
+                Sao chép mã phòng
+            </button>
+        </div>
 
         <p id="roomStatus" class="waiting">
             Đang chờ đối thủ...
         </p>
 
         <div class="players">
-            <div class="player">
-                <strong style="color:#66aaff">X</strong>
+
+            <div class="player" id="hostCard">
+                <div class="symbol x">X</div>
                 <h3 id="hostName">...</h3>
-                <p id="hostReady">Chưa sẵn sàng</p>
+                <p id="hostReady" class="waiting">
+                    Chưa sẵn sàng
+                </p>
+                <small>Chủ phòng</small>
             </div>
 
-            <div class="player">
-                <strong style="color:#ff7777">O</strong>
+            <div class="player" id="guestCard">
+                <div class="symbol o">O</div>
                 <h3 id="guestName">Đang chờ...</h3>
-                <p id="guestReady">Chưa tham gia</p>
+                <p id="guestReady" class="waiting">
+                    Chưa tham gia
+                </p>
+                <small>Khách</small>
             </div>
+
         </div>
 
-        <button id="readyButton" onclick="toggleReady()">
-            Sẵn sàng
-        </button>
-
-        <button onclick="leaveRoom()">Rời phòng</button>
-
         <p id="gameStatus"></p>
-    </div>
 
-    <p id="message"></p>
+        <div class="actions">
+            <button id="readyButton"
+                    type="button"
+                    disabled>
+                Sẵn sàng
+            </button>
+
+            <button class="danger"
+                    id="leaveButton"
+                    type="button">
+                Rời phòng
+            </button>
+        </div>
+    </section>
+
+    <p id="message" role="status">
+        Đang kiểm tra tài khoản...
+    </p>
 
 </div>
 
-<script>
+<script type="module">
+    import { auth, database }
+        from "./js/firebase-config.js";
+
+    import {
+        onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+    import {
+        ref, get
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+    const $ = id => document.getElementById(id);
+
     const params = new URLSearchParams(location.search);
-    const mode = params.get("mode") || "create";
+    const mode = params.get("mode") === "join"
+        ? "join"
+        : "create";
 
-    // Danh tinh tam thoi cho moi tab
-    let playerId = sessionStorage.getItem("caro.playerId");
-
-    if (!playerId) {
-        playerId = crypto.randomUUID();
-        sessionStorage.setItem("caro.playerId", playerId);
-    }
+    let user = null;
+    let playerId = "";
 
     let roomCode = "";
     let myRole = "";
     let isReady = false;
     let currentRoom = null;
+
     let pollTimer = null;
     let busy = false;
+    let polling = false;
+    let navigating = false;
 
-    const $ = id => document.getElementById(id);
-
-    if (mode === "join") {
-        $("formTitle").textContent = "Tham gia phòng";
-        $("roomInput").style.display = "block";
+    // THONG BAO
+    function showMessage(text) {
+        $("message").textContent = text;
     }
 
-    // Ham goi API
+    function clearSavedRoom() {
+        sessionStorage.removeItem("caro.room");
+        sessionStorage.removeItem("caro.role");
+    }
+
+    function stopPolling() {
+        if (pollTimer !== null) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+        }
+    }
+
+    // CAU HINH FORM
+    if (mode === "join") {
+        $("formTitle").textContent = "Tham gia phòng";
+        $("joinFields").hidden = false;
+        $("submitButton").textContent = "Vào phòng";
+    } else {
+        $("formTitle").textContent = "Tạo phòng";
+        $("joinFields").hidden = true;
+        $("submitButton").textContent = "Tạo phòng mới";
+    }
+
+    // XAC THUC FIREBASE
+    onAuthStateChanged(auth, async currentUser => {
+        if (navigating) return;
+
+        if (!currentUser) {
+            navigating = true;
+            location.replace("/login.html");
+            return;
+        }
+
+        user = currentUser;
+        playerId = currentUser.uid;
+
+        // Chuyen danh tinh tam sang Firebase UID
+        // De game online cu co the tim dung nguoi choi.
+        sessionStorage.setItem("caro.playerId", playerId);
+
+        $("accountName").textContent =
+            currentUser.displayName || "Người chơi";
+
+        $("accountEmail").textContent =
+            currentUser.email || "";
+
+        try {
+            const snapshot = await get(
+                ref(database, "users/" + playerId)
+            );
+
+            if (snapshot.exists()) {
+                const profile = snapshot.val();
+
+                $("accountName").textContent =
+                    profile.username ||
+                    currentUser.displayName ||
+                    "Người chơi";
+            }
+        } catch (error) {
+            console.warn("Khong tai duoc ho so:", error);
+        }
+
+        if (navigating) return;
+
+        // Khoi phuc phong neu tai lai trang
+        const savedRoom = sessionStorage.getItem("caro.room");
+        const savedRole = sessionStorage.getItem("caro.role");
+
+        if (savedRoom && (savedRole === "host" ||
+            savedRole === "guest")) {
+
+            roomCode = savedRoom;
+            myRole = savedRole;
+
+            try {
+                const room = await api(
+                    "/api/rooms/" + encodeURIComponent(roomCode)
+                );
+                openLobby(room);
+                showMessage("");
+                return;
+            } catch (error) {
+                roomCode = "";
+                myRole = "";
+                clearSavedRoom();
+            }
+        }
+
+        $("entry").style.display = "block";
+        showMessage("");
+    });
+
+    // GOI API CO FIREBASE TOKEN
     async function api(url, method = "GET", data = null) {
-        const options = { method };
+        if (!user) {
+            throw new Error("Bạn chưa đăng nhập.");
+        }
+
+        // Firebase tu lam moi token neu can
+        const token = await user.getIdToken();
+
+        const options = {
+            method,
+            headers: {
+                "Authorization": "Bearer " + token
+            }
+        };
 
         if (data !== null) {
-            options.headers = {
-                "Content-Type": "application/json"
-            };
+            options.headers["Content-Type"] =
+                "application/json";
+
             options.body = JSON.stringify(data);
         }
 
         const response = await fetch(url, options);
 
-        if (!response.ok) {
+        if (response.status === 401) {
             throw new Error(
-                "Yêu cầu thất bại (HTTP " + response.status + ")"
+                "Phiên xác thực không hợp lệ. " +
+                "Hãy đăng nhập lại."
             );
+        }
+
+        if (!response.ok) {
+            let message = "HTTP " + response.status;
+
+            try {
+                const body = await response.json();
+
+                message = body.detail ||
+                    body.message ||
+                    body.error ||
+                    message;
+            } catch (_) {}
+
+            throw new Error(message);
         }
 
         return response.json();
     }
 
-    // Tao phong hoac tham gia
+    // TAO PHONG / THAM GIA PHONG
     async function submitRoom() {
-        if (busy) return;
+        if (busy || !user || navigating) return;
 
-        const name = $("playerName").value.trim();
-        const code = $("roomInput").value.trim().toUpperCase();
-
-        if (!name) {
-            showError("Vui lòng nhập tên người chơi!");
-            return;
-        }
+        const code = $("roomInput").value
+            .trim()
+            .toUpperCase();
 
         if (mode === "join" && !code) {
-            showError("Vui lòng nhập mã phòng!");
+            showMessage("Vui lòng nhập mã phòng.");
             return;
         }
 
         busy = true;
         $("submitButton").disabled = true;
+        showMessage("Đang xử lý...");
 
         try {
             let room;
 
-            const player = {
-                playerId: playerId,
-                playerName: name
-            };
-
             if (mode === "create") {
-                room = await api("/api/rooms", "POST", player);
+                room = await api(
+                    "/api/rooms",
+                    "POST"
+                );
+
                 myRole = "host";
             } else {
                 room = await api(
-                    "/api/rooms/" + encodeURIComponent(code) + "/join",
-                    "POST",
-                    player
+                    "/api/rooms/" +
+                    encodeURIComponent(code) +
+                    "/join",
+                    "POST"
                 );
+
                 myRole = "guest";
             }
 
@@ -266,68 +585,96 @@
             sessionStorage.setItem("caro.role", myRole);
 
             openLobby(room);
+            showMessage("");
 
         } catch (error) {
-            showError(error.message);
+            showMessage(error.message);
         } finally {
             busy = false;
             $("submitButton").disabled = false;
         }
     }
 
+    // MO PHONG CHO
     function openLobby(room) {
         $("entry").style.display = "none";
         $("lobby").style.display = "block";
+
         $("roomCode").textContent = room.code;
 
         renderRoom(room);
 
-        if (pollTimer !== null) {
-            clearInterval(pollTimer);
-        }
+        stopPolling();
 
-        // Cap nhat phong moi 1 giay
-        pollTimer = setInterval(refreshRoom, 1000);
+        if (!navigating) {
+            pollTimer = setInterval(refreshRoom, 1000);
+        }
     }
 
+    // LAY TRANG THAI PHONG
     async function refreshRoom() {
-        if (!roomCode) return;
+        if (!roomCode || polling || navigating) return;
+
+        polling = true;
+        const requestedCode = roomCode;
 
         try {
             const room = await api(
-                "/api/rooms/" + encodeURIComponent(roomCode)
-                + "?playerId=" + encodeURIComponent(playerId)
+                "/api/rooms/" +
+                encodeURIComponent(requestedCode)
             );
 
+            if (requestedCode !== roomCode || navigating) {
+                return;
+            }
+
             renderRoom(room);
+
         } catch (error) {
-            clearInterval(pollTimer);
-            pollTimer = null;
+            if (requestedCode !== roomCode || navigating) {
+                return;
+            }
+
+            stopPolling();
+
             roomCode = "";
+            myRole = "";
+            currentRoom = null;
 
-            sessionStorage.removeItem("caro.room");
-            sessionStorage.removeItem("caro.role");
+            clearSavedRoom();
 
-            showError("Phòng không còn khả dụng: " + error.message);
             $("lobby").style.display = "none";
             $("entry").style.display = "block";
+
+            showMessage(
+                "Không thể cập nhật phòng: " + error.message
+            );
+        } finally {
+            polling = false;
         }
     }
 
+    // HIEN THI THONG TIN PHONG
     function renderRoom(room) {
         currentRoom = room;
 
-        $("hostName").textContent = room.hostName;
+        $("hostName").textContent =
+            room.hostName || "...";
+
         $("guestName").textContent =
             room.guestName || "Đang chờ...";
 
         $("hostReady").textContent =
-            room.hostReady ? "Đã sẵn sàng" : "Chưa sẵn sàng";
+            room.hostReady
+                ? "● Đã sẵn sàng"
+                : "● Chưa sẵn sàng";
 
         $("guestReady").textContent =
-            !room.full ? "Chưa tham gia"
-                : room.guestReady ? "Đã sẵn sàng"
-                    : "Chưa sẵn sàng";
+            !room.full
+                ? "● Chưa tham gia"
+                : room.guestReady
+                    ? "● Đã sẵn sàng"
+                    : "● Chưa sẵn sàng";
 
         $("hostReady").className =
             room.hostReady ? "ready" : "waiting";
@@ -335,31 +682,42 @@
         $("guestReady").className =
             room.guestReady ? "ready" : "waiting";
 
+        $("hostCard").classList.toggle(
+            "mine",
+            myRole === "host"
+        );
+
+        $("guestCard").classList.toggle(
+            "mine",
+            myRole === "guest"
+        );
+
         isReady = myRole === "host"
-            ? room.hostReady : room.guestReady;
+            ? room.hostReady
+            : room.guestReady;
 
         $("readyButton").textContent =
-            isReady ? "Hủy sẵn sàng" : "Sẵn sàng";
+            isReady
+                ? "Hủy sẵn sàng"
+                : "Sẵn sàng";
 
         $("readyButton").disabled =
-            !room.full || room.started;
-
+            !room.full || room.started || busy;
 
         if (room.started) {
-            // Dung cap nhat phong cho
-            if (pollTimer !== null) {
-                clearInterval(pollTimer);
-                pollTimer = null;
-            }
+            navigating = true;
+            stopPolling();
 
-            // Chuyen ca hai nguoi sang ban co Online
-            window.location.replace(
-                "/online-game.html?code="
-                + encodeURIComponent(roomCode)
+            showMessage("Đang vào trận đấu...");
+
+            location.replace(
+                "/online-game.html?code=" +
+                encodeURIComponent(room.code)
             );
-
             return;
-        } else if (room.full) {
+        }
+
+        if (room.full) {
             $("roomStatus").textContent =
                 "Đã đủ 2 người chơi!";
 
@@ -377,81 +735,106 @@
         }
     }
 
+    // SAN SANG / HUY SAN SANG
     async function toggleReady() {
-        if (!roomCode || !currentRoom
-            || !currentRoom.full || busy) return;
+        if (!roomCode ||
+            !currentRoom ||
+            !currentRoom.full ||
+            busy ||
+            navigating) {
+            return;
+        }
 
         busy = true;
         $("readyButton").disabled = true;
 
         try {
             const room = await api(
-                "/api/rooms/" + roomCode + "/ready",
+                "/api/rooms/" +
+                encodeURIComponent(roomCode) +
+                "/ready",
                 "POST",
-                {
-                    playerId: playerId,
-                    ready: !isReady
-                }
+                { ready: !isReady }
             );
 
             renderRoom(room);
+
         } catch (error) {
-            showError(error.message);
-            await refreshRoom();
+            showMessage(error.message);
         } finally {
             busy = false;
+
+            if (!navigating && currentRoom) {
+                $("readyButton").disabled =
+                    !currentRoom.full ||
+                    currentRoom.started;
+            }
         }
     }
 
+    // ROI PHONG
     async function leaveRoom() {
-        if (pollTimer !== null) {
-            clearInterval(pollTimer);
-        }
+        if (busy || navigating) return;
+
+        busy = true;
+        stopPolling();
+        $("leaveButton").disabled = true;
 
         try {
             if (roomCode) {
                 await api(
-                    "/api/rooms/" + roomCode + "/leave",
-                    "POST",
-                    { playerId }
+                    "/api/rooms/" +
+                    encodeURIComponent(roomCode) +
+                    "/leave",
+                    "POST"
                 );
             }
-        } catch (error) {
-            console.error(error);
-        } finally {
-            sessionStorage.removeItem("caro.room");
-            sessionStorage.removeItem("caro.role");
+
+            roomCode = "";
+            myRole = "";
+            clearSavedRoom();
+
+            navigating = true;
             location.href = "/";
+
+        } catch (error) {
+            showMessage(error.message);
+            busy = false;
+            $("leaveButton").disabled = false;
+
+            if (roomCode) {
+                pollTimer = setInterval(refreshRoom, 1000);
+            }
         }
     }
 
+    // SAO CHEP MA PHONG
     async function copyCode() {
         try {
             await navigator.clipboard.writeText(roomCode);
-            $("message").textContent = "Đã sao chép mã phòng!";
-        } catch (error) {
-            $("message").textContent =
-                "Hãy chọn và sao chép mã phòng ở trên.";
+            showMessage("Đã sao chép mã phòng!");
+        } catch (_) {
+            showMessage(
+                "Hãy chọn mã phòng và sao chép thủ công."
+            );
         }
     }
 
-    function showError(text) {
-        $("message").textContent = text;
-    }
+    // GAN SU KIEN
+    $("submitButton").addEventListener("click", submitRoom);
+    $("readyButton").addEventListener("click", toggleReady);
+    $("leaveButton").addEventListener("click", leaveRoom);
+    $("copyButton").addEventListener("click", copyCode);
 
-    // Khoi phuc phong khi tai lai trang
-    const savedRoom = sessionStorage.getItem("caro.room");
-    const savedRole = sessionStorage.getItem("caro.role");
+    $("backButton").addEventListener("click", () => {
+        location.href = "/";
+    });
 
-    if (savedRoom && savedRole) {
-        roomCode = savedRoom;
-        myRole = savedRole;
-        refreshRoom().then(() => {
-            if (roomCode && currentRoom) {
-                openLobby(currentRoom);
-            }
-        });
-    }
+    $("roomInput").addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            submitRoom();
+        }
+    });
 </script>
 </body>
 </html>

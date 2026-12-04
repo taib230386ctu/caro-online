@@ -6,7 +6,7 @@ import java.util.Map;
 
 public class GameState {
 
-    public static final int SIZE = 15;
+    public static final int SIZE = 20;
 
     // Moi nguoi co 180 giay = 5 phut
     public static final int TURN_SECONDS = 60;

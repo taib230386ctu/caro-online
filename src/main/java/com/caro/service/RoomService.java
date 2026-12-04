@@ -184,4 +184,25 @@ public class RoomService {
         return rooms.containsKey(
                 code.toUpperCase(java.util.Locale.ROOT));
     }
+
+    public synchronized Map<String, String> getPlayerIds(
+            String code) {
+
+        Room room = findRoom(code);
+
+        if (!room.isFull()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Phong chua du hai nguoi"
+            );
+        }
+
+        Map<String, String> ids = new HashMap<>();
+
+        ids.put("X", room.getHostId());
+        ids.put("O", room.getGuestId());
+
+        return ids;
+    }
+
 }

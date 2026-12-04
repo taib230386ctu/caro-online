@@ -607,9 +607,6 @@
     const params = new URLSearchParams(location.search);
     const roomCode = params.get("code");
 
-    const playerId =
-        sessionStorage.getItem("caro.playerId");
-
     const $ = id => document.getElementById(id);
 
     let socket = null;
@@ -644,7 +641,7 @@
     }
 
     // Khoi tao game
-    if (!roomCode || !playerId) {
+    if (!roomCode) {
         location.replace("/");
     } else {
         $("roomCode").textContent = roomCode;
@@ -692,8 +689,7 @@
 
         const url =
             protocol + "//" + location.host +
-            "/ws/game?code=" + encodeURIComponent(roomCode) +
-            "&playerId=" + encodeURIComponent(playerId);
+            "/ws/game?code=" + encodeURIComponent(roomCode);
 
         const ws = new WebSocket(url);
         socket = ws;
@@ -701,16 +697,58 @@
         $("message").textContent =
             "Đang kết nối đến máy chủ...";
 
-        ws.onopen = () => {
-            if (socket !== ws || leaving) {
-                return;
-            }
 
-            reconnectAttempts = 0;
+        ws.onopen = async () => {
+            if (socket !== ws || leaving) return;
 
             $("message").textContent =
-                "Đã kết nối đến máy chủ!";
+                "Đang xác thực tài khoản Firebase...";
+
+            try {
+                const { auth } = await import(
+                    "/js/firebase-config.js"
+                    );
+
+                await auth.authStateReady();
+
+                const user = auth.currentUser;
+
+                if (!user) {
+                    leaving = true;
+                    ws.close();
+                    location.replace("/login.html");
+                    return;
+                }
+
+                // Lay ID Token moi neu can
+                const token = await user.getIdToken();
+
+                if (socket !== ws ||
+                    leaving ||
+                    ws.readyState !== WebSocket.OPEN) {
+                    return;
+                }
+
+                // Gui token qua thong diep WebSocket,
+                // khong gan token vao URL
+                ws.send("AUTH|" + token);
+
+                $("message").textContent =
+                    "Đang chờ server xác thực...";
+
+            } catch (error) {
+                console.error("Loi xac thuc Firebase:", error);
+
+                $("message").textContent =
+                    "Không xác thực được tài khoản.";
+
+                // Dong socket, xu ly reconnect ben duoi
+                if (ws.readyState === WebSocket.OPEN) {
+                    ws.close();
+                }
+            }
         };
+
 
         ws.onmessage = event => {
             if (socket !== ws || leaving) {
@@ -722,11 +760,22 @@
             if (message.startsWith("ROLE|")) {
 
                 mySymbol = message.split("|")[1];
+                reconnectAttempts = 0;
+
                 updateRoles();
 
             } else if (message.startsWith("INFO|")) {
 
                 const parts = message.split("|");
+                if (parts.length !== 12 ||
+                    parts[3].length !== SIZE * SIZE) {
+                    console.error(
+                        "STATE không hợp lệ:",
+                        "Số trường:", parts.length,
+                        "Độ dài bàn cờ:", parts[3]?.length
+                    );
+                    return;
+                }
 
                 if (parts.length >= 3) {
                     $("nameX").textContent = decode(parts[1]);
@@ -843,18 +892,28 @@
 
     // Cap nhat trang thai tran dau
     function updateGame(message) {
+
         const parts = message.split("|");
 
-        // STATE|turn|winner|board|turnSeconds|
-        // reason|xOnline|oOnline|xRematch|oRematch|
-        // xRemaining|oRemaining
+// Ho tro server cu thieu truong reason
+        if (parts.length === 11) {
+            parts.splice(5, 0, "");
+        }
 
+// Kiem tra du lieu sau khi chuan hoa
         if (parts.length !== 12 ||
-            parts[3].length !== SIZE * SIZE) {
+            parts[3]?.length !== SIZE * SIZE) {
 
-            console.error("STATE không hợp lệ:", message);
+            console.error("STATE khong hop le:", {
+                fields: parts.length,
+                boardLength: parts[3]?.length,
+                expectedBoardLength: SIZE * SIZE,
+                message: message
+            });
+
             return;
         }
+
 
         currentTurn = parts[1];
         winner = parts[2];
