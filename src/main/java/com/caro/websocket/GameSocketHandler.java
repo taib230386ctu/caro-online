@@ -289,6 +289,9 @@ public class GameSocketHandler extends TextWebSocketHandler {
                 } else if (payload.equals("REMATCH")) {
                     handleRematch(match, role);
 
+                } else if (payload.startsWith("CHAT|")) {
+                    handleChat(match, role, payload);
+
                 } else {
                     throw new IllegalArgumentException(
                             "Lenh khong hop le"
@@ -305,6 +308,36 @@ public class GameSocketHandler extends TextWebSocketHandler {
         }
     }
 
+    // Gui tin nhan trong phong dau
+    private void handleChat(Match match, char role, String payload) {
+        if (!bothConnected(match)) {
+            throw new IllegalStateException(
+                    "Dang cho doi thu ket noi");
+        }
+
+        String text = payload.substring("CHAT|".length()).trim();
+
+        if (text.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Tin nhan khong duoc de trong");
+        }
+
+        if (text.length() > 500) {
+            throw new IllegalArgumentException(
+                    "Tin nhan khong duoc dai hon 500 ky tu");
+        }
+
+        Map<String, String> names =
+                roomService.getPlayerNames(match.roomCode);
+        String name = names.get(String.valueOf(role));
+
+        broadcast(
+                match,
+                "CHAT|" + role + "|"
+                        + encode(name) + "|"
+                        + encode(text)
+        );
+    }
 
     // Xu ly nuoc danh
     private void handleMove(
