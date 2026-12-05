@@ -15,14 +15,27 @@ public class GameState {
 
     private final char[][] board = new char[SIZE][SIZE];
 
-    private char turn = 'X';
+    private final char startingSymbol;
+    private char turn;
     private char winner = '-';
 
     private String reason = "";
 
     private int moves = 0;
 
+    public GameState() {
+        this('X');
+    }
 
+    public GameState(char startingSymbol) {
+        if (startingSymbol != 'X' && startingSymbol != 'O') {
+            throw new IllegalArgumentException(
+                    "Ky hieu bat dau khong hop le");
+        }
+
+        this.startingSymbol = startingSymbol;
+        this.turn = startingSymbol;
+    }
 
     // Xu ly danh co
     public void play(char symbol, int row, int col) {
@@ -110,6 +123,12 @@ public class GameState {
 
     public char getTurn() {
         return turn;
+    }
+
+    public char getNextStartingSymbol() {
+        if (winner == 'X') return 'O';
+        if (winner == 'O') return 'X';
+        return startingSymbol == 'X' ? 'O' : 'X';
     }
 
     // Lay trang thai tran dau

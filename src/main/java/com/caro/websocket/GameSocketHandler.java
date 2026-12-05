@@ -404,8 +404,9 @@ public class GameSocketHandler extends TextWebSocketHandler {
 
         if (match.xRematch && match.oRematch) {
 
-            // Tao van dau moi
-            match.game = new GameState();
+            char startingSymbol =
+                    match.game.getNextStartingSymbol();
+            match.game = new GameState(startingSymbol);
 
             // Tao ID rieng cho van tai dau
             match.matchId = UUID.randomUUID().toString();
